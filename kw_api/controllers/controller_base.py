@@ -1,0 +1,463 @@
+import datetime
+import json
+import logging
+import math
+from functools import wraps
+
+from odoo import fields, _, http
+from odoo.addons.kw_mixin.models.datetime_extract import (
+    mining_date, mining_datetime, )
+from odoo.http import request, Response
+from odoo.tools import date_utils
+from psycopg2._psycopg import IntegrityError
+
+_logger = logging.getLogger(__name__)
+
+
+# pylint: disable=R1710
+def default(o):
+    if isinstance(o, (datetime.date, datetime.datetime)):
+        return o.isoformat()
+
+
+class KwApiError(Exception):
+    @property
+    def code(self):
+        if len(self.args) > 1:
+            return self.args[0]
+        if self.args:
+            return 'internal_error'
+        return ''
+
+    @property
+    def user_message(self):
+        if len(self.args) > 1:
+            return self.args[1]
+        if self.args:
+            return self.args[0]
+        return ''
+
+    @property
+    def debug_message(self):
+        if len(self.args) > 2:
+            return self.args[2]
+        return ''
+
+
+class KwApi:
+    log = False
+    code = 200
+    cors = False
+    error = ''
+    token = None
+    token_string = None
+    api_key = None
+    api_key_string = None
+    allowed_api_key_ip = None
+    paginate = False
+    request_type = 'http'
+    page_index = 0
+    page_size = 100
+    data = {}
+
+    # pylint: disable=too-many-branches, too-many-statements
+    def __init__(self, token=True, api_key=False, paginate=False,
+                 get_json=True, cors=False, request_type='http', ):
+        self.paginate = paginate
+        self.get_json = get_json
+        self.cors = cors
+        self.request_type = request_type
+        # _logger.info(dict(request.httprequest.environ.get('wsgi.input')))
+        try:
+            self.log = request.env['kw.api.log'].sudo().create({
+                'method': request.httprequest.method,
+                'ip': request.httprequest.environ['REMOTE_ADDR'],
+                'name': request.httprequest.url,
+                'headers': request.httprequest.headers,
+                'json': request.httprequest.data, })
+        except Exception as e:
+            _logger.info(e)
+        else:
+            # pylint: disable=E8102
+            request._cr.commit()
+
+        context = request.env.context.copy()
+
+        update_lang = request.env['ir.config_parameter'].sudo(
+        ).get_param(key='kw_api.kw_api_update_lang_param_name')
+
+        lang = None
+        if update_lang:
+            lang = request.env['res.lang'].sudo().search([
+                ('iso_code', '=',
+                 request.httprequest.headers.get(update_lang, '')[:2])
+            ], limit=1)
+            if lang:
+                context.update({'lang': lang.code})
+
+        if token:
+            try:
+                self.token_string = \
+                    request.httprequest.headers.get('access_token')
+                if not self.token_string:
+                    self.token_string = request.httprequest.headers.get(
+                        'Authorization')
+                if self.token_string:
+                    self.token_string = \
+                        self.token_string.replace('Bearer', '').strip()
+                if self.token_string:
+                    self.token = request.env['kw.api.token'].sudo().search(
+                        [('name', '=', self.token_string)], limit=1)
+                    if self.token:
+                        self.log.login = self.token.user_id.login
+                    else:
+                        self.token_string = ''
+                    if self.token and self.token.is_expired:
+                        self.token_string = False
+                        # raise KwApiError('auth_error', 'Token is expired')
+                    if self.token and self.token.user_id:
+                        context.update({
+                            'uid': self.token.user_id.id,
+                            'partner_id': self.token.user_id.partner_id.id, })
+                        lang_update = bool(
+                            request.env['ir.config_parameter'].sudo(
+                            ).get_param(
+                                key='kw_api.kw_api_update_lang_from_header'))
+                        if lang and lang_update and \
+                                self.token.user_id.lang != lang.code:
+                            self.token.user_id.lang = lang.code
+                        request.env.user = self.token.user_id
+            except Exception as e:
+                _logger.warning(e)
+
+        # pylint: disable=R1702
+        if api_key:
+            try:
+                self.api_key_string = \
+                    request.httprequest.headers.get('api_key')
+                if not self.api_key_string:
+                    self.api_key_string = request.httprequest.headers.get(
+                        'Authorization')
+                if self.api_key_string:
+                    self.api_key_string = \
+                        self.api_key_string.replace('Bearer_', '').strip()
+                if self.api_key_string:
+                    self.api_key = request.env['kw.api.key'].sudo().search(
+                        [('api_key', '=', self.api_key_string)], limit=1)
+                    if self.api_key:
+                        self.log.login = self.api_key.name
+                        remote_addr = request.httprequest.environ[
+                            'REMOTE_ADDR']
+                        for allowed_ip in self.api_key.allowed_ip_ids:
+                            if remote_addr == allowed_ip.ip:
+                                self.allowed_api_key_ip = remote_addr
+                        if not self.api_key.is_ip_required:
+                            self.allowed_api_key_ip = remote_addr
+                    else:
+                        self.api_key_string = ''
+
+            except Exception as e:
+                _logger.warning(e)
+
+        request.env.context = context
+
+    @staticmethod
+    def options_response(**kw):
+        _logger.debug(kw)
+        response = Response(status=204, )
+        response.headers.set('Access-Control-Allow-Origin', '*')
+        response.headers.set(
+            'Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS')
+        response.headers.set(
+            'Access-Control-Allow-Headers',
+            'Origin, X-Requested-With, Content-Type, Accept, '
+            'X-Debug-Mode, access-token, authorization')
+        return response
+
+    def response(self, code=None, error=None, data=None, cors=None, ):
+        error = error or self.error
+        ensure_ascii = bool(request.env['ir.config_parameter'].sudo(
+        ).get_param(key='kw_api.kw_api_ensure_ascii'))
+        response = json.dumps(
+            obj={'result': data}, default=default,
+            ensure_ascii=ensure_ascii)
+        if not ensure_ascii:
+            response = response.encode('utf-8')
+        code = code or self.code
+        cors = cors or self.cors
+        if self.log:
+            if error:
+                self.log.error = error
+            self.log.response = response
+            self.log.code = code
+        if self.request_type == 'json':
+            return data
+        body = json.dumps(data, default=date_utils.json_default)
+        response = Response(body, status=code, headers=[
+            ('Content-Type', 'application/json'),
+            ('Content-Length', len(body))])
+        if cors:
+            response.headers.set('Access-Control-Allow-Origin', '*')
+            response.headers.set(
+                'Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS')
+            response.headers.set(
+                'Access-Control-Allow-Headers',
+                'Origin, X-Requested-With, Content-Type, Accept, '
+                'X-Debug-Mode, access-token, authorization')
+        return response
+
+    def err_response(self, code='', msg='', error=''):
+        return self.response(
+            code=400, error=error, data={'error': {
+                'code': code, 'message': msg}}, )
+
+    def err_response_kw_error(self, e):
+        debug_message = e.debug_message if hasattr(e, 'debug_message') \
+            else e.args[0]
+        user_message = e.user_message \
+            if hasattr(e, 'user_message') else e.args[0]
+        code = e.code if hasattr(e, 'code') else 'error'
+        return self.response(
+            code=400, error=debug_message, data={'error': {
+                'code': code, 'message': user_message}}, )
+
+    def ok_response(self, code='', msg='', ):
+        return self.response(
+            code=200, data={'code': code, 'message': msg}, )
+
+    def data_response(self, data='', method='kw_get_api_data'):
+        if not self.paginate:
+            if hasattr(data, method):
+                data = getattr(data, method)()
+            return self.response(code=200, data=data)
+        offset = self.page_size * self.page_index
+        if not offset:
+            offset = 0
+        total_elements = len(data)
+        total_pages = math.ceil(total_elements / self.page_size)
+        if hasattr(data, 'search'):
+            data = data.search([('id', 'in', data.ids)], offset=offset,
+                               limit=self.page_size)
+            if hasattr(data, method):
+                data = getattr(data, method)()
+            else:
+                data = [{'id': obj.id} for obj in data]
+        else:
+            data = data[offset:offset + self.page_size]
+        number_of_elements = len(data)
+        paginated_data = {
+            'content': data,
+            'totalElements': total_elements,
+            'totalPages': total_pages,
+            'numberOfElements': number_of_elements,
+            'number': self.page_index,
+            'last': (total_pages - self.page_index) <= 0, }
+        return self.response(code=200, data=paginated_data)
+
+    @staticmethod
+    def get_param_by_name(data, param, data_type=None, required_type=False):
+        # data_type in ['int', 'str', 'date', 'datetime', 'float', 'bool']
+        if param not in data:
+            raise KwApiError(
+                'data_error', '"{}" is missing'.format(param),
+                '"{}" not in data'.format(param))
+        if data_type == 'date':
+            if not required_type and not data[param]:
+                return False
+            try:
+                return mining_date(data[param])
+            except Exception as e:
+                raise KwApiError(
+                    'data_error', '"{}" is not {}'.format(param, data_type), e)
+        elif data_type == 'datetime':
+            if not required_type and not data[param]:
+                return False
+            try:
+                return mining_datetime(data[param])
+            except Exception as e:
+                raise KwApiError(
+                    'data_error', '"{}" is not {}'.format(param, data_type), e)
+        elif data_type and str(data_type.__name__) in ['int', 'str', 'float']:
+            try:
+                return data_type(data[param])
+            except Exception as e:
+                raise KwApiError(
+                    'data_error', '"{}" is not {}'.format(param, data_type), e)
+        return data[param]
+
+    def get_data_param_by_name(self, param, data_type=None):
+        return self.get_param_by_name(self.data, param, data_type)
+
+    def get_fields_by_name(self, data, field_list):
+        # fields = [
+        #   ('model_field_name', 'api_param', type),
+        # ]
+        result = {}
+        for obj in field_list:
+            if obj[1] in data:
+                if len(obj) > 2:
+                    result[obj[0]] = \
+                        self.get_param_by_name(data, obj[1], obj[2])
+                else:
+                    result[obj[0]] = self.get_param_by_name(data, obj[1])
+        return result
+
+    def get_data_fields_by_name(self, field_list):
+        return self.get_fields_by_name(self.data, field_list)
+
+    @staticmethod
+    def remove_unchanged_param(obj, data, field_list=None):
+        result = {}
+        if not field_list:
+            field_list = list(data.keys())
+        for f in field_list:
+            if hasattr(obj, f) and f in data:
+                x2many_cls = (fields.Many2many, fields.One2many)
+                if isinstance(obj._fields.get(f), x2many_cls):
+                    if getattr(obj, f).ids != data[f]:
+                        result[f] = [(6, 0, data[f])]
+                    continue
+                x2many_cls = (fields.Many2one,)
+                if isinstance(obj._fields.get(f), x2many_cls):
+                    if hasattr(getattr(obj, f), 'id'):
+                        if getattr(obj, f).id != data[f]:
+                            result[f] = data[f]
+                    else:
+                        if getattr(obj, f) != data[f]:
+                            result[f] = data[f]
+                    continue
+                date_cls = ['date', 'datetime', ]
+                if str(type(getattr(obj, f)).__name__) in date_cls:
+                    if str(data[f]) != str(getattr(obj, f)):
+                        result[f] = data[f]
+                elif data[f] != getattr(obj, f):
+                    result[f] = data[f]
+        return result
+
+
+# pylint: disable=too-many-return-statements
+def kw_api_wrapper(token=True, api_key=False, paginate=False, get_json=True,
+                   cors=False, request_type='http', ):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            kw_api = KwApi(token=token, api_key=api_key, paginate=paginate,
+                           get_json=get_json, cors=cors,
+                           request_type=request_type)
+            if kw_api.log:
+                kw_api.log.post = json.dumps(
+                    obj=kwargs, default=default, ensure_ascii=False)
+
+            if token and not kw_api.token_string:
+                # return kw_api.err_response(
+                #     'auth_error',
+                #     _('No token were given or given wrong one'),
+                #     'not token or wrong')
+                return kw_api.response(
+                    code=401, error='not token or wrong', data={
+                        'code': 'auth_error', 'message': _(
+                            'No token were given or given wrong one')}, )
+            if api_key and not kw_api.allowed_api_key_ip:
+                return kw_api.response(
+                    code=401, error='not api-key or wrong or not allowed ip',
+                    data={'code': 'auth_error',
+                          'message': _(
+                              'No API-key were given or given wrong one '
+                              'or not allowed request source ip')}, )
+
+            if kw_api.paginate:
+                try:
+                    page = kw_api.get_fields_by_name(kwargs, [
+                        ('index', 'pageIndex', int),
+                        ('size', 'pageSize', int), ])
+                    kw_api.page_index = page.get('index', kw_api.page_index)
+                    kw_api.page_size = page.get('size', kw_api.page_size)
+                except Exception as e:
+                    return kw_api.err_response_kw_error(e)
+
+            if kw_api.get_json:
+                try:
+                    kw_api.data = json.loads(
+                        request.httprequest.data.decode('utf-8'))
+                except Exception as e:
+                    return kw_api.err_response(
+                        'request_error', 'JSON is invalid', e)
+            try:
+                return func(kw_api=kw_api, *args, **kwargs)
+            except IntegrityError as e:
+                # can't use the usual `http.request.env.cr` style,
+                # because `env` queries db and everything explodes
+                http.request._cr.rollback()
+                return kw_api.err_response_kw_error(e)
+            except Exception as e:
+                _logger.warning(e)
+                # raise e  # uncomment for local debug
+                return kw_api.err_response_kw_error(e)
+
+        wrapper.original_func = func
+        return wrapper
+
+    return decorator
+
+
+def kw_api_route(route=None, **kw):
+    routing = kw.copy()
+    routing['kw_type'] = kw.get('type', 'http')
+    routing['type'] = 'json'
+    routing['auth'] = kw.get('type', 'public')
+    routing['website'] = False
+    routing['csrf'] = False
+    return http.route(route=route, **routing)
+
+
+def _json_response(self, result=None, error=None):
+    mime = 'application/json'
+    if self.endpoint and self.endpoint.routing.get('kw_type') == 'http':
+        return result
+
+    response = {'jsonrpc': '2.0', 'id': self.jsonrequest.get('id')}
+    if error is not None:
+        response['error'] = error
+    if result is not None:
+        response['result'] = result
+
+    body = json.dumps(response, default=date_utils.json_default)
+
+    return http.Response(
+        body, status=error and error.pop('http_status', 200) or 200,
+        headers=[('Content-Type', mime), ('Content-Length', len(body))]
+    )
+
+
+http.JsonRequest._json_response = _json_response
+
+
+# pylint: disable=bad-super-call
+class JsonRequestNew(http.JsonRequest):
+    def __init__(self, *args):
+        super(http.JsonRequest, self).__init__(*args)
+        self.params = {}
+
+        args = self.httprequest.args
+        # request = None
+        # request_id = args.get('id')
+
+        r = self.httprequest.get_data().decode(self.httprequest.charset)
+
+        try:
+            self.jsonrequest = json.loads(r)
+        except ValueError:
+            self.jsonrequest = {}
+        if not isinstance(self.jsonrequest, dict):
+            self.jsonrequest = {}
+        self.params = dict(self.jsonrequest.get("params", {}))
+        self.context = self.params.pop('context', dict(self.session.context))
+
+
+def get_request(self, httprequest):
+    if httprequest.mimetype in ("application/json", "application/json-rpc"):
+        return JsonRequestNew(httprequest)
+    return http.HttpRequest(httprequest)
+
+
+http.Root.get_request = get_request
