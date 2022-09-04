@@ -4,4 +4,5 @@ from . import (
     res_country,
     res_users,
     res_partner,
+    res_company,
 )

@@ -10,10 +10,14 @@ class ApiMixin(models.AbstractModel):
     _description = 'API model mixin'
 
     def kw_get_api_value(self):
+        if not self:
+            return False
         self.ensure_one()
         return {}
 
     def kw_get_api_short_value(self):
+        if not self:
+            return False
         self.ensure_one()
         return {'id': self.id, 'name': self.name_get()[0][1]}
 
@@ -21,6 +25,8 @@ class ApiMixin(models.AbstractModel):
         return [obj.kw_get_api_value() for obj in self]
 
     def kw_api_get_translations(self, field_name):
+        if not self:
+            return False
         self.ensure_one()
         field = self._fields[field_name]
         if not field.translate:
