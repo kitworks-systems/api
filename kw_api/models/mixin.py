@@ -39,16 +39,23 @@ class ApiMixin(models.AbstractModel):
 
     def kw_api_get_value(self, field_name, api_name='', **kw):
         if not self:
-            return False
+            return {}
         self.ensure_one()
+        if not hasattr(self, field_name):
+            return {}
         api_name = api_name or field_name
         res = {api_name: getattr(self, field_name)}
         field = self._fields[field_name]
         if field.translate:
             res = self.kw_api_get_translations(field_name)
         elif field.type == 'many2one':
-            res = {api_name:
-                   getattr(self, field_name).kw_api_get_short_value()}
+            field_value = getattr(self, field_name)
+            if hasattr(field_value, 'kw_api_get_short_value'):
+                res = {api_name:
+                       getattr(self, field_name).kw_api_get_short_value()}
+            else:
+                res = {api_name: {
+                    'id': field_value.id, 'name': field_value.name}}
         return res
 
     def kw_api_get_translations(self, field_name, api_name='', **kw):
