@@ -9,10 +9,5 @@ class Company(models.Model):
     _name = 'res.company'
     _inherit = ['kw.api.model.mixin', 'res.company']
 
-    def kw_get_api_value(self):
-        self.ensure_one()
-        res = {
-            'id': self.id,
-            'name': self.code,
-        }
-        return res
+    def kw_api_outbound_field_pairs(self):
+        return [{'field_name': x} for x in ['id', 'name', ]]

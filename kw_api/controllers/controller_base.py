@@ -1,3 +1,4 @@
+import collections
 import datetime
 import json
 import logging
@@ -140,7 +141,7 @@ class KwApi:
                         'Authorization')
                 if self.api_key_string:
                     self.api_key_string = \
-                        self.api_key_string.replace('Bearer_', '').strip()
+                        self.api_key_string.replace('Bearer', '').strip()
                 if self.api_key_string:
                     self.api_key = request.env['kw.api.key'].sudo().search(
                         [('api_key', '=', self.api_key_string)], limit=1)
@@ -225,7 +226,7 @@ class KwApi:
         return self.response(
             code=200, data={'code': code, 'message': msg}, )
 
-    def data_response(self, data='', method='kw_get_api_data'):
+    def data_response(self, data='', method='kw_api_get_data'):
         if not self.paginate:
             if hasattr(data, method):
                 data = getattr(data, method)()
@@ -333,6 +334,30 @@ class KwApi:
                 elif data[f] != getattr(obj, f):
                     result[f] = data[f]
         return result
+
+    def list_response(self, records, **kw):
+        if len(records):
+            return self.data_response(records)
+        return self.data_response(records.kw_api_search(**kw))
+
+    def get_response(self, records, obj_id, **kw):
+        obj_id = records.search([('id', '=', obj_id), ], limit=1)
+        if not obj_id:
+            raise KwApiError('Data error', 'Wrong ID')
+        return self.data_response(obj_id.kw_api_get_record_value())
+
+    def create_response(self, records, **kw):
+        data = self.get_data_fields_by_name(records.kw_api_fields())
+        obj_id = records.create(data)
+        return self.data_response(obj_id.kw_api_get_record_value())
+
+    def update_response(self, records, obj_id=None, **kw):
+        obj_id = records.search([('id', '=', obj_id), ], limit=1)
+        if not obj_id:
+            raise KwApiError('Data error', 'Wrong ID')
+        data = self.get_data_fields_by_name(records.kw_api_fields())
+        obj_id.write(data)
+        return self.data_response(obj_id.kw_api_get_record_value())
 
 
 # pylint: disable=too-many-return-statements
@@ -450,7 +475,14 @@ class JsonRequestNew(http.JsonRequest):
             self.jsonrequest = {}
         if not isinstance(self.jsonrequest, dict):
             self.jsonrequest = {}
+
         self.params = dict(self.jsonrequest.get("params", {}))
+
+        params = collections.OrderedDict(self.httprequest.args)
+        params.update(self.httprequest.form)
+        params.update(self.httprequest.files)
+        params.pop('session_id', None)
+        self.params.update(params)
         self.context = self.params.pop('context', dict(self.session.context))
 
 

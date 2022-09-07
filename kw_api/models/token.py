@@ -94,7 +94,7 @@ class Token(models.Model):
         res['refresh_token'] = self.generate_token_string()
         return res
 
-    def kw_get_api_value(self):
+    def kw_api_get_record_value(self):
         self.ensure_one()
         return {
             'name': self.name,

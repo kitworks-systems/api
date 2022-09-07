@@ -31,7 +31,7 @@ class AccessToken(http.Controller):
             request.env.cr, user.id, request.env.context)
         env['res.users.log'].create({})
         token = request.env['kw.api.token'].sudo().create({'user_id': user.id})
-        return kw_api.data_response(token.kw_get_api_data())
+        return kw_api.data_response(token.kw_api_get_data())
 
     @kw_api_route(route='/kw_api/auth/token/refresh', methods=['POST'], )
     @kw_api_wrapper(token=False, paginate=False, get_json=True, )
@@ -43,7 +43,7 @@ class AccessToken(http.Controller):
             raise KwApiError(
                 'auth_error', _('No token were given or given wrong one'),
                 'refresh_token_expired')
-        return kw_api.data_response(token.kw_get_api_data())
+        return kw_api.data_response(token.kw_api_get_data())
 
     @kw_api_route(route='/kw_api/auth/token', methods=['DELETE'], )
     @kw_api_wrapper(token=False, paginate=False, get_json=True, )
