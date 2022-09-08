@@ -8,7 +8,7 @@
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//div[hasclass('settings')]" position="inside">
-                <div class="app_settings_block" data-string="api"
+                <div class="app_settings_block" data-string="kw_api"
                      string="API" data-key="kw_api">
                     <h2>API</h2>
                     <div class="row mt16 o_settings_container">
@@ -78,7 +78,7 @@
         <field name="view_id" ref="kws_api_res_config_settings_form"/>
         <field name="view_mode">form</field>
         <field name="target">inline</field>
-        <field name="context">{'module' : 'kws_api', }</field>
+        <field name="context">{'module' : 'kw_api', }</field>
     </record>
 
     <menuitem id="kws_api_res_config_settings_menu"
