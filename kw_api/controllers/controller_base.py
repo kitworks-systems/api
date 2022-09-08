@@ -416,7 +416,7 @@ def kw_api_wrapper(token=True, api_key=False, paginate=False, get_json=True,
                 return kw_api.err_response_kw_error(e)
             except Exception as e:
                 _logger.warning(e)
-                # raise e  # uncomment for local debug
+                raise e  # uncomment for local debug
                 return kw_api.err_response_kw_error(e)
 
         wrapper.original_func = func

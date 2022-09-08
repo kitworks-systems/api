@@ -18,12 +18,36 @@ class ApiMixin(models.AbstractModel):
     def kw_api_outbound_field_pairs(self):
         return [{'field_name': f, 'api_name': f} for f in self._fields]
 
+    @api.model
+    def kw_api_get_alien_short_value(self, record):
+        if not record:
+            return {}
+        record.ensure_one()
+        res = {'id': record.id, }
+        if hasattr(record, 'name'):
+            res.update(self.kw_api_get_alien_translations(record, 'name'))
+        # name = record.name if hasattr(record, 'name')
+        # else record.name_get()[0][1]
+        return res
+
     def kw_api_get_short_value(self):
-        if not self:
-            return False
-        self.ensure_one()
-        name = self.name if hasattr(self, 'name') else self.name_get()[0][1]
-        return {'id': self.id, 'name': name}
+        return self.kw_api_get_alien_short_value(record=self)
+
+    @api.model
+    def kw_api_get_alien_translations(
+            self, record, field_name, api_name='', **kw):
+        record.ensure_one()
+        _logger.info('kw_api_get_alien_translations')
+        _logger.info(record)
+        api_name = api_name or field_name
+        field = record._fields[field_name]
+        res = {api_name: getattr(record, field_name), }
+        if not field.translate:
+            return res
+        for lang in self.env['res.lang'].sudo().search([]):
+            res[f'{api_name}_{lang.iso_code}'] = getattr(
+                record.with_context(lang=lang.code), field_name)
+        return res
 
     def kw_api_get_record_value(self):
         if not self:
@@ -49,13 +73,13 @@ class ApiMixin(models.AbstractModel):
         if field.translate:
             res = self.kw_api_get_translations(field_name)
         elif field.type == 'many2one':
+            res = {api_name: self.kw_api_get_alien_short_value(
+                getattr(self, field_name))}
+        elif field.type in ['many2many', 'one2many', ]:
             field_value = getattr(self, field_name)
-            if hasattr(field_value, 'kw_api_get_short_value'):
-                res = {api_name:
-                       getattr(self, field_name).kw_api_get_short_value()}
-            else:
-                res = {api_name: {
-                    'id': field_value.id, 'name': field_value.name}}
+            res = {api_name: []}
+            for x in field_value:
+                res[api_name].append(self.kw_api_get_alien_short_value(x))
         return res
 
     def kw_api_get_translations(self, field_name, api_name='', **kw):
