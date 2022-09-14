@@ -13,5 +13,8 @@ class ApiKey(models.Model):
         required=True, )
     active = fields.Boolean(
         default=True, )
-    code = fields.Char(
+    api_name = fields.Char(
         required=True, )
+
+    def response(self):
+        return []

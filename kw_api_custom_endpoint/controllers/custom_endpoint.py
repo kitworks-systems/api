@@ -15,5 +15,8 @@ class CustomEndpointController(http.Controller):
         route=['/kw_api/custom/<string:api_name>'])
     @kw_api_wrapper(token=False, api_key=True, get_json=False, paginate=True)
     def kw_api_custom_response(self, kw_api, **kw):
-        return kw_api.list_response(
-            request.env['res.country'].sudo().kw_api_search(**kw))
+        endpoint = request.env['kw.api.custom.endpoint'].sudo().search([
+            ('api_name', '=', api_name)], limit=1)
+        if not endpoint:
+            raise KwApiError('Data error', 'Wrong ID')
+        return kw_api.data_response(endpoint.response())
