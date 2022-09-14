@@ -10,6 +10,7 @@ class Partner(models.Model):
     _inherit = ['kw.api.model.mixin', 'res.partner']
 
     def kw_api_outbound_field_pairs(self):
-        f_list = ['id', 'name', 'ref', 'lang', 'website', 'phone',
-                  'email', 'city', 'street', 'street2', ]
+        f_list = ['id', 'name', 'ref', 'lang',
+                  'website', 'phone', 'mobile', 'email',
+                  'country_id', 'state_id', 'city', 'street', 'street2', ]
         return [{'field_name': x} for x in f_list]

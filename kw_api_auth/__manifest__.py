@@ -1,5 +1,5 @@
 {
-    'name': 'Kitworks API Auth',
+    'name': 'Auth API',
     'version': '14.0.1.0.2',
     'license': 'LGPL-3',
     'category': 'Extra Tools',
