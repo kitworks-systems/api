@@ -1,11 +1,14 @@
 import logging
+import math
+import json
 
-from odoo import models, fields
+from odoo import models, fields, api
 
+from odoo.http import request, Response
 _logger = logging.getLogger(__name__)
 
 
-class ApiKey(models.Model):
+class CustomEndpoint(models.Model):
     _name = 'kw.api.custom.endpoint'
     _description = 'API custom endpoint'
 
@@ -15,6 +18,131 @@ class ApiKey(models.Model):
         default=True, )
     api_name = fields.Char(
         required=True, )
+    is_paginated = fields.Boolean(
+        default=True, )
+    model_id = fields.Many2one(
+        comodel_name='ir.model', required=True, ondelete='cascade', )
+    field_ids = fields.One2many(
+        comodel_name='kw.api.custom.endpoint.field',
+        inverse_name='endpoint_id', )
+    url = fields.Char(
+        compute='_compute_url', )
+    is_get_enabled = fields.Boolean(
+        default=True, )
+    is_create_enabled = fields.Boolean()
 
-    def response(self):
-        return []
+    is_update_enabled = fields.Boolean()
+
+    is_delete_enabled = fields.Boolean()
+
+    is_token_required = fields.Boolean(
+        default=True, )
+    is_api_key_required = fields.Boolean()
+
+    is_json_required = fields.Boolean(
+        default=True, )
+    is_cors_required = fields.Boolean()
+
+    def kwapi_params(self):
+        self.ensure_one()
+        return {
+            'token': self.is_token_required,
+            'api_key': self.is_api_key_required,
+            'paginate': self.is_paginated,
+            'get_json': self.is_json_required,
+            'cors': self.is_cors_required, }
+
+    @api.onchange('model_id')
+    def onchange_model_id(self):
+        for obj in self:
+            if obj.model_id:
+                obj.name = obj.model_id.name
+                obj.api_name = obj.model_id.model
+
+    def _compute_url(self):
+        burl = self.env['ir.config_parameter'].sudo().get_param('web.base.url')
+        for obj in self:
+            obj.url = f'{burl}/kw_api/custom/{obj.api_name}'
+
+    def get_outbound_field_pairs(self):
+        return [{'field_name': f.name, 'api_name': f.outbound_api_name}
+                for f in self.field_ids]
+
+    def get_inbound_field_pairs(self):
+        return [(f.name, f.inbound_api_name or f.name) for f in self.field_ids]
+
+    def data_response(self, kw_api, data=False, **kw):
+        self.ensure_one()
+        total_elements = len(data)
+
+        if kw_api.paginate:
+            offset = kw_api.page_size * kw_api.page_index
+            data = data[offset:offset + kw_api.page_size]
+
+        if hasattr(data, 'search'):
+            data = self.env['kw.api.alien'].sudo().api_get_data(
+                data, outbound_field_pairs=self.get_outbound_field_pairs())
+            if not kw_api.paginate and len(data) == 1:
+                data = data[0]
+
+        if kw_api.paginate:
+            number_of_elements = len(data)
+            total_pages = math.ceil(total_elements / kw_api.page_size)
+            data = {
+                'content': data,
+                'totalElements': total_elements,
+                'totalPages': total_pages,
+                'numberOfElements': number_of_elements,
+                'number': kw_api.page_index,
+                'last': (total_pages - kw_api.page_index) <= 0, }
+
+        return kw_api.response(code=200, data=data)
+
+    def response(self, kw_api, obj_id=False, **kw):
+        self.ensure_one()
+        alien = self.env['kw.api.alien'].sudo()
+        if not obj_id:
+            obj_ids = alien.api_search(self.model_id.model, **kw)
+            kw_api.paginate = self.is_paginated
+            return self.data_response(kw_api, obj_ids, **kw)
+        obj_id = self.env[self.model_id.model].sudo().search([
+            ('id', '=', obj_id), ], limit=1)
+        if not obj_id:
+            return kw_api.response(
+                code=400, error='Wrong ID', data={'error': {
+                    'code': '400', 'message': 'Wrong ID'}}, )
+        kw_api.paginate = False
+        return self.data_response(kw_api, obj_id)
+
+    def change(self, kw_api, obj_id=False, **kw):
+        self.ensure_one()
+        m = self.env[self.model_id.model].sudo()
+        kw_api.data = json.loads(request.httprequest.data.decode('utf-8'))
+        data = kw_api.get_data_fields_by_name(self.get_inbound_field_pairs())
+        if obj_id:
+            obj_id = m.browse(obj_id)
+            obj_id.write(data)
+        else:
+            obj_id = m.create(data)
+        return self.data_response(kw_api, obj_id)
+
+
+class CustomEndpointField(models.Model):
+    _name = 'kw.api.custom.endpoint.field'
+    _description = 'API custom endpoint field'
+
+    name = fields.Char(
+        related='model_field_id.name', )
+    outbound_api_name = fields.Char()
+
+    inbound_api_name = fields.Char()
+
+    endpoint_id = fields.Many2one(
+        comodel_name='kw.api.custom.endpoint', )
+    model_id = fields.Many2one(
+        comodel_name='ir.model', related='endpoint_id.model_id', )
+    model_field_id = fields.Many2one(
+        comodel_name='ir.model.fields',
+        domain="[('model_id', '=', model_id)]", )
+    ttype = fields.Selection(
+        string='Field Type', related='model_field_id.ttype', )
