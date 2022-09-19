@@ -25,6 +25,23 @@ class CustomEndpointController(http.Controller):
         kw_api = KwApi(**endpoint.kwapi_params())
 
         if request.httprequest.method == 'POST':
+            if obj_id and not endpoint.is_update_enabled:
+                return KwApi().response(
+                    code=403, error='403: Update forbidden', data={'error': {
+                        'code': '403', 'message': '403: Update forbidden'}}, )
+            if not obj_id and not endpoint.is_create_enabled:
+                return KwApi().response(
+                    code=403, error='403: Create forbidden', data={'error': {
+                        'code': '403', 'message': '403: Create forbidden'}}, )
             return endpoint.change(kw_api=kw_api, obj_id=obj_id, **kw)
+
+        if obj_id and not endpoint.is_get_enabled:
+            return KwApi().response(
+                code=403, error='403: Get forbidden', data={'error': {
+                    'code': '403', 'message': '403: Get forbidden'}}, )
+        if not obj_id and not endpoint.is_list_enabled:
+            return KwApi().response(
+                code=403, error='403: List forbidden', data={'error': {
+                    'code': '403', 'message': '403: List forbidden'}}, )
 
         return endpoint.response(kw_api=kw_api, obj_id=obj_id, **kw)

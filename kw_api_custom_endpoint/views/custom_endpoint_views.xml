@@ -26,36 +26,35 @@
                             <field name="api_name"/>
                         </group>
                     </group>
-                    <notebook>
-                        <page string="Options">
-                            <group>
-                                <group>
-                                    <field name="is_paginated"/>
-                                    <field name="is_token_required"/>
-                                    <field name="is_api_key_required"/>
-                                    <field name="is_json_required"/>
-                                </group>
-                                <group>
-                                    <field name="is_get_enabled"/>
-                                    <field name="is_create_enabled"/>
-                                    <field name="is_update_enabled"/>
-                                    <field name="is_delete_enabled"/>
-                                </group>
-                            </group>
-                        </page>
-                        <page string="Fields">
-                            <field name="field_ids">
-                                <tree editable="bottom">
-                                    <field name="model_field_id"/>
-                                    <field name="outbound_api_name"/>
-                                    <field name="inbound_api_name"/>
-                                    <field name="ttype" readonly="1"/>
-                                    <field name="endpoint_id" invisible="1"/>
-                                    <field name="model_id" invisible="1"/>
-                                </tree>
-                            </field>
-                        </page>
-                    </notebook>
+                    <group>
+                        <group>
+                            <field name="is_paginated"/>
+                            <field name="is_token_required"/>
+                            <field name="is_api_key_required"/>
+                            <field name="is_json_required"/>
+                        </group>
+                        <group>
+                            <field name="is_list_enabled"/>
+                            <field name="is_get_enabled"/>
+                            <field name="is_create_enabled"/>
+                            <field name="is_update_enabled"/>
+                            <field name="is_delete_enabled"/>
+                        </group>
+                    </group>
+                    <field name="field_ids">
+                        <tree editable="bottom">
+                            <field name="model_field_id"/>
+                            <field name="outbound_name"/>
+                            <field name="outbound_api_name" invisible="1"/>
+                            <field name="is_changeable"/>
+                            <field name="inbound_name"/>
+                            <field name="inbound_api_name" invisible="1"/>
+                            <field name="ttype" readonly="1"/>
+                            <field name="endpoint_id" invisible="1"/>
+                            <field name="model_id" invisible="1"/>
+                        </tree>
+                    </field>
+                    <field name="description"/>
                 </sheet>
             </form>
         </field>

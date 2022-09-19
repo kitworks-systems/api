@@ -1,10 +1,10 @@
+import json
 import logging
 import math
-import json
 
 from odoo import models, fields, api
+from odoo.http import request
 
-from odoo.http import request, Response
 _logger = logging.getLogger(__name__)
 
 
@@ -27,6 +27,8 @@ class CustomEndpoint(models.Model):
         inverse_name='endpoint_id', )
     url = fields.Char(
         compute='_compute_url', )
+    is_list_enabled = fields.Boolean(
+        default=True, )
     is_get_enabled = fields.Boolean(
         default=True, )
     is_create_enabled = fields.Boolean()
@@ -42,6 +44,9 @@ class CustomEndpoint(models.Model):
     is_json_required = fields.Boolean(
         default=True, )
     is_cors_required = fields.Boolean()
+
+    description = fields.Text(
+        compute='_compute_description', )
 
     def kwapi_params(self):
         self.ensure_one()
@@ -59,6 +64,10 @@ class CustomEndpoint(models.Model):
                 obj.name = obj.model_id.name
                 obj.api_name = obj.model_id.model
 
+    def _compute_description(self):
+        for obj in self:
+            obj.description = ''
+
     def _compute_url(self):
         burl = self.env['ir.config_parameter'].sudo().get_param('web.base.url')
         for obj in self:
@@ -69,7 +78,9 @@ class CustomEndpoint(models.Model):
                 for f in self.field_ids]
 
     def get_inbound_field_pairs(self):
-        return [(f.name, f.inbound_api_name or f.name) for f in self.field_ids]
+        return [(f.name, f.inbound_api_name or f.name)
+                for f in self.field_ids.filtered_domain(
+                [('is_changeable', '=', True)], )]
 
     def data_response(self, kw_api, data=False, **kw):
         self.ensure_one()
@@ -95,6 +106,8 @@ class CustomEndpoint(models.Model):
                 'numberOfElements': number_of_elements,
                 'number': kw_api.page_index,
                 'last': (total_pages - kw_api.page_index) <= 0, }
+        else:
+            data = {'content': data, }
 
         return kw_api.response(code=200, data=data)
 
@@ -124,6 +137,7 @@ class CustomEndpoint(models.Model):
             obj_id.write(data)
         else:
             obj_id = m.create(data)
+        kw_api.paginate = False
         return self.data_response(kw_api, obj_id)
 
 
@@ -135,8 +149,14 @@ class CustomEndpointField(models.Model):
         related='model_field_id.name', )
     outbound_api_name = fields.Char()
 
+    outbound_name = fields.Char(
+        compute='_compute_outbound_name', inverse='_inverse_outbound_name', )
     inbound_api_name = fields.Char()
 
+    inbound_name = fields.Char(
+        compute='_compute_inbound_name', inverse='_inverse_inbound_name', )
+    is_changeable = fields.Boolean(
+        default=True, )
     endpoint_id = fields.Many2one(
         comodel_name='kw.api.custom.endpoint', )
     model_id = fields.Many2one(
@@ -146,3 +166,23 @@ class CustomEndpointField(models.Model):
         domain="[('model_id', '=', model_id)]", )
     ttype = fields.Selection(
         string='Field Type', related='model_field_id.ttype', )
+    data_endpoint_id = fields.Many2one(
+        comodel_name='kw.api.custom.endpoint', )
+
+    def _compute_outbound_name(self):
+        for obj in self:
+            obj.outbound_name = \
+                obj.outbound_api_name or obj.model_field_id.name
+
+    def _inverse_outbound_name(self):
+        for obj in self:
+            obj.outbound_api_name = obj.outbound_name
+
+    def _compute_inbound_name(self):
+        for obj in self:
+            obj.inbound_name = \
+                obj.inbound_api_name or obj.model_field_id.name
+
+    def _inverse_inbound_name(self):
+        for obj in self:
+            obj.inbound_api_name = obj.inbound_name

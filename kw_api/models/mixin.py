@@ -38,7 +38,7 @@ class ApiAlien(models.AbstractModel):
         outbound_field_pairs = kw.get('outbound_field_pairs')
         if not outbound_field_pairs:
             outbound_field_pairs = self.api_get_outbound_field_pairs(rec, **kw)
-        res = {}
+        res = {'id': rec.id, 'write_date': rec.write_date, }
         for field in outbound_field_pairs:
             res.update(self.api_get_field_value(rec, **field))
         return res
