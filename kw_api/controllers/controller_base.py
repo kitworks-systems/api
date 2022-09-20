@@ -133,32 +133,36 @@ class KwApi:
 
         # pylint: disable=R1702
         if api_key:
-            try:
-                self.api_key_string = \
-                    request.httprequest.headers.get('api_key')
-                if not self.api_key_string:
-                    self.api_key_string = request.httprequest.headers.get(
-                        'Authorization')
-                if self.api_key_string:
-                    self.api_key_string = \
-                        self.api_key_string.replace('Bearer', '').strip()
-                if self.api_key_string:
-                    self.api_key = request.env['kw.api.key'].sudo().search(
-                        [('api_key', '=', self.api_key_string)], limit=1)
-                    if self.api_key:
-                        self.log.login = self.api_key.name
-                        remote_addr = request.httprequest.environ[
-                            'REMOTE_ADDR']
-                        for allowed_ip in self.api_key.allowed_ip_ids:
-                            if remote_addr == allowed_ip.ip:
-                                self.allowed_api_key_ip = remote_addr
-                        if not self.api_key.is_ip_required:
-                            self.allowed_api_key_ip = remote_addr
-                    else:
-                        self.api_key_string = ''
-
-            except Exception as e:
-                _logger.warning(e)
+            for k, v in request.env['kw.api.key'].sudo().get_api_key().items():
+                setattr(self, k, v)
+            if self.api_key:
+                self.log.login = self.api_key.name
+            # try:
+            #     self.api_key_string = \
+            #         request.httprequest.headers.get('api_key')
+            #     if not self.api_key_string:
+            #         self.api_key_string = request.httprequest.headers.get(
+            #             'Authorization')
+            #     if self.api_key_string:
+            #         self.api_key_string = \
+            #             self.api_key_string.replace('Bearer', '').strip()
+            #     if self.api_key_string:
+            #         self.api_key = request.env['kw.api.key'].sudo().search(
+            #             [('api_key', '=', self.api_key_string)], limit=1)
+            #         if self.api_key:
+            #             self.log.login = self.api_key.name
+            #             remote_addr = request.httprequest.environ[
+            #                 'REMOTE_ADDR']
+            #             for allowed_ip in self.api_key.allowed_ip_ids:
+            #                 if remote_addr == allowed_ip.ip:
+            #                     self.allowed_api_key_ip = remote_addr
+            #             if not self.api_key.is_ip_required:
+            #                 self.allowed_api_key_ip = remote_addr
+            #         else:
+            #             self.api_key_string = ''
+            #
+            # except Exception as e:
+            #     _logger.warning(e)
 
         request.env.context = context
 

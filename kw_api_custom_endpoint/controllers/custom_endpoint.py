@@ -25,6 +25,13 @@ class CustomEndpointController(http.Controller):
 
         kw_api = KwApi(**endpoint.kwapi_params())
 
+        if endpoint.is_api_key_required:
+            api_key_p = request.env['kw.api.key'].sudo().get_api_key()
+            if not api_key_p['allowed_api_key_ip']:
+                return KwApi().response(
+                    code=403, error='403: Wrong API key', data={'error': {
+                        'code': '403', 'message': '403: Wrong API key'}}, )
+
         if request.httprequest.method == 'POST':
             if obj_id and not endpoint.is_update_enabled:
                 return KwApi().response(
