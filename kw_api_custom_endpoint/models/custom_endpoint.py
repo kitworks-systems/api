@@ -148,7 +148,8 @@ class CustomEndpoint(models.Model):
         self.ensure_one()
         m = self.env[self.model_id.model].sudo()
         kw_api.data = json.loads(request.httprequest.data.decode('utf-8'))
-        data = kw_api.get_data_fields_by_name(self.get_inbound_field_pairs())
+        data = kw_api.get_data_fields_by_name(
+            self.api_get_inbound_field_pairs(m))
         if obj_id:
             obj_id = m.browse(obj_id)
             obj_id.write(data)
