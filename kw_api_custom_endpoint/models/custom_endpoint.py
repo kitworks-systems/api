@@ -10,6 +10,7 @@ _logger = logging.getLogger(__name__)
 
 class CustomEndpoint(models.Model):
     _name = 'kw.api.custom.endpoint'
+    _inherit = ['kw.api.alien', ]
     _description = 'API custom endpoint'
 
     name = fields.Char(
@@ -73,14 +74,31 @@ class CustomEndpoint(models.Model):
         for obj in self:
             obj.url = f'{burl}/kw_api/custom/{obj.api_name}'
 
-    def get_outbound_field_pairs(self):
+    def api_get_outbound_field_pairs(self, rec, **kw):
         return [{'field_name': f.name, 'api_name': f.outbound_api_name}
                 for f in self.field_ids]
 
-    def get_inbound_field_pairs(self):
+    def api_get_inbound_field_pairs(self, rec, **kw):
         return [(f.name, f.inbound_api_name or f.name)
                 for f in self.field_ids.filtered_domain(
                 [('is_changeable', '=', True)], )]
+
+    def api_get_field_value(self, rec, field_name, api_name='', **kw):
+        field = rec._fields[field_name]
+        api_name = api_name or field_name
+        if field.type in ['many2one', 'many2many', 'one2many']:
+
+            f = self.field_ids.filtered(lambda x: x.name == field_name)
+
+            if f and f.data_endpoint_id:
+                if field.type == 'many2one':
+                    return {api_name: f.data_endpoint_id.api_get_record_value(
+                        getattr(rec, field_name))}
+
+                return {api_name: f.data_endpoint_id.api_get_data(
+                    getattr(rec, field_name))}
+
+        return super().api_get_field_value(rec, field_name, api_name, **kw)
 
     def data_response(self, kw_api, data=False, **kw):
         self.ensure_one()
@@ -91,8 +109,7 @@ class CustomEndpoint(models.Model):
             data = data[offset:offset + kw_api.page_size]
 
         if hasattr(data, 'search'):
-            data = self.env['kw.api.alien'].sudo().api_get_data(
-                data, outbound_field_pairs=self.get_outbound_field_pairs())
+            data = self.api_get_data(data)
             if not kw_api.paginate and len(data) == 1:
                 data = data[0]
 
@@ -113,9 +130,9 @@ class CustomEndpoint(models.Model):
 
     def response(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
-        alien = self.env['kw.api.alien'].sudo()
+        # alien = self.env['kw.api.alien'].sudo()
         if not obj_id:
-            obj_ids = alien.api_search(self.model_id.model, **kw)
+            obj_ids = self.api_search(self.model_id.model, **kw)
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
         obj_id = self.env[self.model_id.model].sudo().search([
@@ -166,8 +183,11 @@ class CustomEndpointField(models.Model):
         domain="[('model_id', '=', model_id)]", )
     ttype = fields.Selection(
         string='Field Type', related='model_field_id.ttype', )
+    relation = fields.Char(
+        comodel_name='ir.model', related='model_field_id.relation', )
     data_endpoint_id = fields.Many2one(
-        comodel_name='kw.api.custom.endpoint', )
+        comodel_name='kw.api.custom.endpoint',
+        domain="[('model_id.model', '=', relation)]")
 
     def _compute_outbound_name(self):
         for obj in self:

@@ -52,6 +52,8 @@
                             <field name="ttype" readonly="1"/>
                             <field name="endpoint_id" invisible="1"/>
                             <field name="model_id" invisible="1"/>
+                            <field name="relation" invisible="1"/>
+                            <field name="data_endpoint_id"/>
                         </tree>
                     </field>
                     <field name="description"/>

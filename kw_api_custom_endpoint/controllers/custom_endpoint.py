@@ -7,6 +7,7 @@ from odoo.http import request
 _logger = logging.getLogger(__name__)
 
 
+# pylint: disable=too-many-return-statements
 class CustomEndpointController(http.Controller):
 
     @kw_api_route(
