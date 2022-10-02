@@ -52,4 +52,16 @@ class CustomEndpointController(http.Controller):
                 code=403, error='403: List forbidden', data={'error': {
                     'code': '403', 'message': '403: List forbidden'}}, )
 
+        page_index = request.httprequest.args.get('pageIndex')
+        try:
+            kw_api.page_index = int(page_index)
+        except Exception as e:
+            _logger.debug(e)
+        page_size = request.httprequest.args.get('pageSize')
+        try:
+            kw_api.page_size = int(page_size)
+        except Exception as e:
+            _logger.debug(e)
+        kw['update_date'] = request.httprequest.args.get('update_date')
+
         return endpoint.response(kw_api=kw_api, obj_id=obj_id, **kw)
