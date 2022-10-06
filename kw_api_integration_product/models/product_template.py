@@ -20,8 +20,7 @@ class Product(models.Model):
         return [{'field_name': x} for x in f_list]
 
     def kw_api_get_record_value(self):
-        res = super().kw_api_get_record_value()
-        res['attribute_line_ids'] = []
+        res = {'attribute_line_ids': []}
         if not self.attribute_line_ids:
             return res
         for x in self.attribute_line_ids:
