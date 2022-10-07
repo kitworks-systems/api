@@ -133,6 +133,7 @@ class KwApi:
 
         # pylint: disable=R1702
         if api_key:
+
             for k, v in request.env['kw.api.key'].sudo().get_api_key().items():
                 setattr(self, k, v)
             if self.api_key:

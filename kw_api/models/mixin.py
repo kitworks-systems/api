@@ -61,6 +61,24 @@ class ApiAlien(models.AbstractModel):
             res = {api_name: []}
             for x in field_value:
                 res[api_name].append(self.api_get_short_value(x))
+        elif field.type == 'binary':
+            if rec._name == 'ir.attachment':
+                domain = [('id', '=', rec.id)]
+            else:
+                domain = [('res_id', '=', rec.id),
+                          ('res_model', '=', rec._name),
+                          ('res_field', '=', field_name), ]
+            attachment = self.env['ir.attachment'].sudo().search(
+                domain, limit=1, order='create_date DESC')
+            burl = self.env['ir.config_parameter'].sudo().get_param(
+                'web.base.url')
+            res = {
+                f'{field_name}_url':
+                    f'{burl}/kw_api/image/{rec._name}/{rec.id}/{field_name}',
+                f'{field_name}_updated': attachment.write_date,
+                f'{field_name}_checksum': attachment.checksum,
+                f'{field_name}_file_size': attachment.file_size,
+                f'{field_name}_mimetype': attachment.mimetype, }
         return res
 
     def api_get_short_value(self, rec, **kw):
