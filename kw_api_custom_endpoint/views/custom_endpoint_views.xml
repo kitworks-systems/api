@@ -41,6 +41,12 @@
                             <field name="is_delete_enabled"/>
                         </group>
                     </group>
+                    <group>
+                        <field name="model_model" invisible="1"/>
+                        <field name="domain" widget="domain"
+                               options="{'model': 'model_model'}"/>
+
+                    </group>
                     <field name="field_ids">
                         <tree editable="bottom">
                             <field name="model_field_id"/>

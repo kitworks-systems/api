@@ -48,6 +48,10 @@ class CustomEndpoint(models.Model):
 
     description = fields.Text(
         compute='_compute_description', )
+    domain = fields.Char()
+
+    model_model = fields.Char(
+        related='model_id.model', )
 
     def kwapi_params(self):
         self.ensure_one()
@@ -132,7 +136,8 @@ class CustomEndpoint(models.Model):
         self.ensure_one()
         # alien = self.env['kw.api.alien'].sudo()
         if not obj_id:
-            obj_ids = self.api_search(self.model_id.model, **kw)
+            obj_ids = self.api_search(
+                model_name=self.model_id.model, domain=self.domain, **kw)
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
         obj_id = self.env[self.model_id.model].sudo().search([
