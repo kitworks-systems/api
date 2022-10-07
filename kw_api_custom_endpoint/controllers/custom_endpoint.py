@@ -43,6 +43,13 @@ class CustomEndpointController(http.Controller):
                         'code': '403', 'message': '403: Create forbidden'}}, )
             return endpoint.change(kw_api=kw_api, obj_id=obj_id, **kw)
 
+        if request.httprequest.method == 'DELETE':
+            if obj_id and not endpoint.is_delete_enabled:
+                return KwApi().response(
+                    code=403, error='403: Delete forbidden', data={'error': {
+                        'code': '403', 'message': '403: Delete forbidden'}}, )
+            return endpoint.delete(kw_api=kw_api, obj_id=obj_id, **kw)
+
         if obj_id and not endpoint.is_get_enabled:
             return KwApi().response(
                 code=403, error='403: Get forbidden', data={'error': {

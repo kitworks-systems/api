@@ -150,6 +150,7 @@ class CustomEndpoint(models.Model):
         kw_api.data = json.loads(request.httprequest.data.decode('utf-8'))
         data = kw_api.get_data_fields_by_name(
             self.api_get_inbound_field_pairs(m))
+        data = self.prepare_inbound_x2many_data(self.model_id.model, data)
         if obj_id:
             obj_id = m.browse(obj_id)
             obj_id.write(data)
@@ -157,6 +158,19 @@ class CustomEndpoint(models.Model):
             obj_id = m.create(data)
         kw_api.paginate = False
         return self.data_response(kw_api, obj_id)
+
+    def delete(self, kw_api, obj_id=False, **kw):
+        self.ensure_one()
+        m = self.env[self.model_id.model].sudo()
+        try:
+            obj_id = m.browse(obj_id)
+            obj_id.unlink()
+        except Exception as e:
+            return kw_api.response(
+                code=400, error=e, data={'error': {
+                    'code': '400', 'message': 'Wrong ID'}}, )
+        return kw_api.response(
+            data={'message': f'Object {obj_id} was deleted'})
 
 
 class CustomEndpointField(models.Model):

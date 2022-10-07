@@ -123,6 +123,29 @@ class ApiAlien(models.AbstractModel):
             domain.append(('write_date', '>', update_date))
         return self.env[model_name].sudo().search(domain)
 
+    def prepare_inbound_x2many_data(self, model_name, data, **kw):
+        m = self.env[model_name].sudo()
+        if hasattr(m, 'prepare_inbound_x2many_data'):
+            return m.prepare_inbound_x2many_data(data, **kw)
+        for x in data.keys():
+            if m._fields[x].type in ['many2many', 'one2many', ]:
+                data[x] = self.prepare_inbound_x2many_field(
+                    model_name, x, data[x], **kw)
+        return data
+
+    def prepare_inbound_x2many_field(
+            self, model_name, field_name, data, **kw):
+        m = self.env[model_name].sudo()
+        if hasattr(m, 'prepare_inbound_x2many_field'):
+            return m.prepare_inbound_x2many_field(data, **kw)
+        res = []
+        for line in data:
+            if 'id' in line.keys():
+                res.append((1, line['id'], line))
+            else:
+                res.append((0, 0, line))
+        return res
+
 
 class ApiMixin(models.AbstractModel):
     _name = 'kw.api.model.mixin'
