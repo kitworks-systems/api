@@ -70,11 +70,14 @@ class ApiAlien(models.AbstractModel):
                           ('res_field', '=', field_name), ]
             attachment = self.env['ir.attachment'].sudo().search(
                 domain, limit=1, order='create_date DESC')
-            burl = self.env['ir.config_parameter'].sudo().get_param(
-                'web.base.url')
+            if attachment.file_size:
+                burl = self.env['ir.config_parameter'].sudo().get_param(
+                    'web.base.url')
+                url = f'{burl}/kw_api/image/{rec._name}/{rec.id}/{field_name}'
+            else:
+                url = False
             res = {
-                f'{field_name}_url':
-                    f'{burl}/kw_api/image/{rec._name}/{rec.id}/{field_name}',
+                f'{field_name}_url': url,
                 f'{field_name}_updated': attachment.write_date,
                 f'{field_name}_checksum': attachment.checksum,
                 f'{field_name}_file_size': attachment.file_size,
