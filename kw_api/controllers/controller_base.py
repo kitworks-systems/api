@@ -112,7 +112,7 @@ class KwApi:
                     if self.token:
                         self.log.login = self.token.user_id.login
                     else:
-                        self.token_string = ''
+                        self.token_string = ''  # nosec B105
                     if self.token and self.token.is_expired:
                         self.token_string = False
                         # raise KwApiError('auth_error', 'Token is expired')
