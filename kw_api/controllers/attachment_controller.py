@@ -20,7 +20,7 @@ content_route = [
 ]
 
 
-class ApiController(http.Controller):
+class AttachmentController(http.Controller):
 
     @http.route(route=content_route, type='http', auth='public')
     @kw_api_wrapper(api_key=True, token=False, paginate=False,

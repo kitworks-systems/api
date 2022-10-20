@@ -9,7 +9,7 @@ from odoo.http import request
 _logger = logging.getLogger(__name__)
 
 
-class AccessToken(http.Controller):
+class AuthController(http.Controller):
 
     @kw_api_route(
         route=['/kw_api/auth/token'], methods=['POST'], )
