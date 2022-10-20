@@ -2,9 +2,9 @@ import logging
 
 import odoo
 from odoo import http, _
-from odoo.addons.kw_api.controllers.controller_base import kw_api_wrapper, \
-    KwApiError, kw_api_route
 from odoo.http import request
+
+from .controller_base import kw_api_wrapper, KwApiError, kw_api_route
 
 _logger = logging.getLogger(__name__)
 
