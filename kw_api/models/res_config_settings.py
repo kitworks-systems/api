@@ -31,3 +31,6 @@ class ResConfigSettings(models.TransientModel):
     kw_api_one_token_per_user = fields.Boolean(
         string='One token per user',
         config_parameter='kw_api.kw_api_one_token_per_user', )
+    kw_api_user_result_wrapper = fields.Boolean(
+        string='Use result wrapper',
+        config_parameter='kw_api.kw_api_user_result_wrapper', )

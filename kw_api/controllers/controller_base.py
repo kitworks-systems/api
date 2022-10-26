@@ -157,8 +157,7 @@ class KwApi:
         ensure_ascii = bool(request.env['ir.config_parameter'].sudo(
         ).get_param(key='kw_api.kw_api_ensure_ascii'))
         response = json.dumps(
-            obj={'result': data}, default=default,
-            ensure_ascii=ensure_ascii)
+            obj={'result': data}, default=default, ensure_ascii=False)
         if not ensure_ascii:
             response = response.encode('utf-8')
         code = code or self.code
@@ -170,7 +169,12 @@ class KwApi:
             self.log.code = code
         if self.request_type == 'json':
             return data
-        body = json.dumps(data, default=date_utils.json_default)
+        user_result_wrapper = bool(request.env['ir.config_parameter'].sudo(
+        ).get_param(key='kw_api.kw_api_user_result_wrapper'))
+        if user_result_wrapper:
+            data = {'result': data}
+        body = json.dumps(data, default=date_utils.json_default,
+                          ensure_ascii=ensure_ascii)
         response = Response(body, status=code, headers=[
             ('Content-Type', 'application/json'),
             ('Content-Length', len(body))])

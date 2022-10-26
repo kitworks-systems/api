@@ -61,6 +61,11 @@
                                                for="kw_api_one_token_per_user"/>
                                         <field name="kw_api_one_token_per_user"/>
                                     </div>
+                                    <div class="row">
+                                        <label class="col-lg-5 o_light_label"
+                                               for="kw_api_user_result_wrapper"/>
+                                        <field name="kw_api_user_result_wrapper"/>
+                                    </div>
                                 </div>
                             </div>
 
