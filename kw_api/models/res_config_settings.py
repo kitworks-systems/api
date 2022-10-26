@@ -20,10 +20,10 @@ class ResConfigSettings(models.TransientModel):
         string='First page number', default=0,
         config_parameter='kw_api.kw_api_first_page_number', )
     kw_api_ensure_ascii = fields.Boolean(
-        string='API JSON ensure_ascii', default=True,
+        string='API JSON ensure_ascii',
         config_parameter='kw_api.kw_api_ensure_ascii', )
     kw_api_update_lang_from_header = fields.Boolean(
-        string='Update lang from header', default=False,
+        string='Update lang from header',
         config_parameter='kw_api.kw_api_update_lang_from_header', )
     kw_api_update_lang_param_name = fields.Char(
         string='Language (locale) param name', default='Accept-Language',
