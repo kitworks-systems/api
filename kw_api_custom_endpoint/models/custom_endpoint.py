@@ -22,7 +22,8 @@ class CustomEndpoint(models.Model):
     is_paginated = fields.Boolean(
         default=True, )
     model_id = fields.Many2one(
-        comodel_name='ir.model', required=True, ondelete='cascade', )
+        comodel_name='ir.model', required=True, ondelete='cascade',
+        domain=[('transient', '=', False), ('is_abstract', '=', False)])
     field_ids = fields.One2many(
         comodel_name='kw.api.custom.endpoint.field',
         inverse_name='endpoint_id', )
