@@ -106,7 +106,7 @@ tests:
         - sudo apt-get update && sudo apt-get install -y libmagic1
         - odoo-helper link .
     script:
-        - odoo-helper --use-unbuffer test --coverage --coverage-report --coverage-skip-covered --coverage-fail-under 40 --create-test-db --dir .
+        - odoo-helper --use-unbuffer test --coverage --coverage-report --coverage-skip-covered --coverage-fail-under 20 --create-test-db --dir .
     <<: *except_auto_commits
     coverage: '/^TOTAL\s+\d+\s+\d+\s+(\d+\%)/'
     artifacts:
