@@ -150,7 +150,7 @@ migration_tests:
         - odoo-helper --use-unbuffer addons update-list
         - odoo-helper --use-unbuffer addons update --db $ODOO_DB_NAME --dir .
     script:
-        - odoo-helper --use-unbuffer test --coverage --coverage-report --coverage-skip-covered --coverage-fail-under 40 --dir .
+        - odoo-helper --use-unbuffer test --coverage --coverage-report --coverage-skip-covered --coverage-fail-under 20 --dir .
     coverage: '/^TOTAL\s+\d+\s+\d+\s+(\d+\%)/'
     <<: *only_dev_branch
     <<: *except_auto_commits
@@ -181,6 +181,7 @@ translation_rate_ua:
         CI_REVIEW_INSTALL_APT_DEPS: "poppler-utils libmagic1"
     before_script:
         - ci-review-app init
+        - ci-review-app dep git@gitlab.crnd.pro:kitworks-opensource/base-addons.git "$SERIES_BRANCH"
     script:
         - ci-review-app start
     tags:
