@@ -4,6 +4,7 @@
         <field name="name">res.users.form (kw_api)</field>
         <field name="model">res.users</field>
         <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="groups_id" eval="[(4, ref('kw_api.group_kw_api_user'))]"/>
         <field name="arch" type="xml">
             <xpath expr="//notebook" position="inside">
                 <page string="API Token">
