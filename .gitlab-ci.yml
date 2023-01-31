@@ -219,7 +219,9 @@ deploy_review_stable:
     environment:
         name: stable/$CI_COMMIT_REF_NAME
         url: http://$CI_ENVIRONMENT_SLUG-$CI_PROJECT_ID.test.preview.kitworks.systems
-    <<: *only_stable_branch
+    only:
+        - "15.0"
+    when: manual
 
 stop_review_dev:
     stage: deploy
