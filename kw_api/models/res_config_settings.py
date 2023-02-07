@@ -34,3 +34,6 @@ class ResConfigSettings(models.TransientModel):
     kw_api_user_result_wrapper = fields.Boolean(
         string='Use result wrapper',
         config_parameter='kw_api.kw_api_user_result_wrapper', )
+    kw_api_key_attachment_required = fields.Boolean(
+        string='Api-Key Attachment Required',
+        config_parameter='kw_api.is_api_key_attachment_required', )
