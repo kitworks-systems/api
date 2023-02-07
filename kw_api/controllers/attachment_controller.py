@@ -1,7 +1,7 @@
 import base64
 import logging
 
-from odoo import http, _, api
+from odoo import http, api
 from odoo.addons.http_routing.models.ir_http import slugify_one
 from odoo.addons.web.controllers.main import Binary
 from odoo.http import request
