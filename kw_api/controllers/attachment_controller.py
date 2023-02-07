@@ -77,11 +77,12 @@ class AttachmentController(http.Controller):
         return kw_api.data_response(
             {'fileUrl': file_url, 'fileData': str(attachment.datas)})
 
-    def check_api_key(self, kw_api):
+    @staticmethod
+    def check_api_key(kw_api):
         api_key_attachment_required = request.env['ir.config_parameter'].sudo(
         ).get_param(key='kw_api.kw_api_key_attachment_required')
         if api_key_attachment_required:
-            for k, v in self.get_api_key().items():
+            for k, v in request.env['kw.api.key'].sudo().get_api_key().items():
                 setattr(kw_api, k, v)
             if kw_api.api_key:
                 kw_api.log.login = kw_api.api_key.name
@@ -89,30 +90,3 @@ class AttachmentController(http.Controller):
                 raise KwApiError(
                     'auth_error', 'No API-key were given or given wrong one '
                                   'or not allowed request source ip')
-
-    @api.model
-    def get_api_key(self):
-        res = {'api_key_string': False, 'api_key': False,
-               'allowed_api_key_ip': False, }
-        try:
-            res['api_key_string'] = \
-                request.httprequest.headers.get('api_key')
-            if not res['api_key_string']:
-                res['api_key_string'] = \
-                    request.httprequest.headers.get('Authorization')
-            if res['api_key_string']:
-                res['api_key_string'] = \
-                    res['api_key_string'].replace('Bearer', '').strip()
-            if res['api_key_string']:
-                res['api_key'] = request.env['kw.api.key'].sudo().search(
-                    [('api_key', '=', res['api_key_string'])], limit=1)
-
-                if res['api_key']:
-                    remote_addr = request.httprequest.environ[
-                        'REMOTE_ADDR']
-                    if remote_addr in \
-                            res['api_key'].allowed_ip_ids.mapped('ip'):
-                        res['allowed_api_key_ip'] = remote_addr
-        except Exception as e:
-            _logger.warning(e)
-        return res
