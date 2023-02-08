@@ -2,6 +2,8 @@ import json
 import logging
 import math
 
+import psycopg2
+
 from odoo import models, fields, api
 from odoo.http import request
 
@@ -154,15 +156,25 @@ class CustomEndpoint(models.Model):
     def change(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
         m = self.env[self.model_id.model].sudo()
-        kw_api.data = json.loads(request.httprequest.data.decode('utf-8'))
+        try:
+            kw_api.data = json.loads(request.httprequest.data.decode('utf-8'))
+        except Exception as e:
+            kw_api.data = {}
+            _logger.debug(e)
         data = kw_api.get_data_fields_by_name(
             self.api_get_inbound_field_pairs(m))
         data = self.prepare_inbound_x2many_data(self.model_id.model, data)
-        if obj_id:
-            obj_id = m.browse(obj_id)
-            obj_id.write(data)
-        else:
-            obj_id = m.create(data)
+        try:
+            if obj_id:
+                obj_id = m.browse(obj_id)
+                obj_id.write(data)
+            else:
+                obj_id = m.create(data)
+        except psycopg2.IntegrityError as e:
+            self._cr.rollback()
+            return kw_api.response(
+                code=400, error=e, data={'error': {
+                    'code': '400', 'message': e}}, )
         kw_api.paginate = False
         return self.data_response(kw_api, obj_id)
 
