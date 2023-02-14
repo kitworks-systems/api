@@ -4,15 +4,16 @@ import math
 
 import psycopg2
 
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.http import request
+
+from odoo.tools import safe_eval
 
 _logger = logging.getLogger(__name__)
 
 
 class CustomEndpoint(models.Model):
     _name = 'kw.api.custom.endpoint'
-    _inherit = ['kw.api.alien', ]
     _description = 'API custom endpoint'
 
     name = fields.Char(
@@ -21,6 +22,9 @@ class CustomEndpoint(models.Model):
         default=True, )
     api_name = fields.Char(
         required=True, )
+    kind = fields.Selection(
+        default='fields', selection=[
+            ('fields', _('Fields')), ('function', 'Function')])
     is_paginated = fields.Boolean(
         default=True, )
     model_id = fields.Many2one(
@@ -42,10 +46,10 @@ class CustomEndpoint(models.Model):
 
     is_delete_enabled = fields.Boolean()
 
-    is_token_required = fields.Boolean(
-        default=True, )
-    is_api_key_required = fields.Boolean()
+    is_token_required = fields.Boolean()
 
+    is_api_key_required = fields.Boolean(
+        default=True, )
     is_json_required = fields.Boolean(
         default=True, )
     is_cors_required = fields.Boolean()
@@ -56,6 +60,7 @@ class CustomEndpoint(models.Model):
 
     model_model = fields.Char(
         related='model_id.model', )
+    response_function = fields.Char()
 
     def kwapi_params(self):
         self.ensure_one()
@@ -91,11 +96,25 @@ class CustomEndpoint(models.Model):
                 for f in self.field_ids.filtered_domain(
                 [('is_changeable', '=', True)], )]
 
+    def api_get_data(self, rec, **kw):
+
+        return [self.api_get_record_value(obj, **kw) for obj in rec]
+
+    def api_get_record_value(self, rec, **kw):
+        if not rec:
+            return False
+        rec.ensure_one()
+        res = {'id': rec.id, 'write_date': rec.write_date, }
+        for f in self.field_ids:
+            res.update(f.api_get_field_value(rec))
+        return res
+
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
+        _logger.info(rec)
+        _logger.info(self.field_ids)
         field = rec._fields[field_name]
         api_name = api_name or field_name
         if field.type in ['many2one', 'many2many', 'one2many']:
-
             f = self.field_ids.filtered(lambda x: x.name == field_name)
 
             if f and f.data_endpoint_id:
@@ -106,7 +125,8 @@ class CustomEndpoint(models.Model):
                 return {api_name: f.data_endpoint_id.api_get_data(
                     getattr(rec, field_name))}
 
-        return super().api_get_field_value(rec, field_name, api_name, **kw)
+        return self.env['kw.api.alien'].api_get_field_value(
+            rec, field_name, api_name, **kw)
 
     def data_response(self, kw_api, data=False, **kw):
         self.ensure_one()
@@ -138,9 +158,12 @@ class CustomEndpoint(models.Model):
 
     def response(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
-        # alien = self.env['kw.api.alien'].sudo()
+        if self.kind == 'function':
+            return self.data_response(
+                kw_api, getattr(self.env[self.model_id.model].sudo(),
+                                self.response_function)(**kw), )
         if not obj_id:
-            obj_ids = self.api_search(
+            obj_ids = self.env['kw.api.alien'].api_search(
                 model_name=self.model_id.model, domain=self.domain, **kw)
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
@@ -210,6 +233,8 @@ class CustomEndpointField(models.Model):
         default=True, )
     endpoint_id = fields.Many2one(
         comodel_name='kw.api.custom.endpoint', )
+    kind = fields.Selection(
+        default='field', selection=[('field', _('Field')), ('eval', 'Eval')])
     model_id = fields.Many2one(
         comodel_name='ir.model', related='endpoint_id.model_id', )
     model_field_id = fields.Many2one(
@@ -222,6 +247,8 @@ class CustomEndpointField(models.Model):
     data_endpoint_id = fields.Many2one(
         comodel_name='kw.api.custom.endpoint',
         domain="[('model_id.model', '=', relation)]")
+    eval_source = fields.Text(
+        default='\n\n\n\n\n\n\n', )
 
     def _compute_outbound_name(self):
         for obj in self:
@@ -240,3 +267,32 @@ class CustomEndpointField(models.Model):
     def _inverse_inbound_name(self):
         for obj in self:
             obj.inbound_api_name = obj.inbound_name
+
+    def api_get_field_value(self, rec, **kw):
+        self.ensure_one()
+        api_name = self.outbound_name
+        if self.kind == 'field':
+            if self.ttype not in ['many2one', 'many2many', 'one2many']:
+                return self.env['kw.api.alien'].api_get_field_value(
+                    rec, self.name, api_name, **kw)
+            if self.ttype == 'many2one':
+                return {api_name: self.data_endpoint_id.api_get_record_value(
+                    getattr(rec, self.name))}
+            return {api_name: self.data_endpoint_id.api_get_data(
+                getattr(rec, self.name))}
+        if self.kind == 'eval':
+            return {api_name: safe_eval.safe_eval(
+                self.eval_source, {
+                    'env': self.env,
+                    'model': self.env[self.endpoint_id.model_id.model],
+                    'record': rec,
+                    'time': safe_eval.time,
+                    'datetime': safe_eval.datetime,
+                    'dateutil': safe_eval.dateutil,
+                    'pytz': safe_eval.pytz,
+                    'json': safe_eval.json,
+                    'float_compare': fields.Float.compare,
+                    'round': fields.Float.round,
+                    'is_zero': fields.Float.is_zero,
+                })}
+        return {api_name: False}
