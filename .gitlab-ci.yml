@@ -181,7 +181,6 @@ translation_rate_ua:
         CI_REVIEW_INSTALL_APT_DEPS: "poppler-utils libmagic1"
     before_script:
         - ci-review-app init
-        - ci-review-app dep git@gitlab.crnd.pro:kitworks-opensource/base-addons.git "$SERIES_BRANCH"
     script:
         - ci-review-app start
     tags:
