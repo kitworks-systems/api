@@ -159,9 +159,14 @@ class CustomEndpoint(models.Model):
     def response(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
         if self.kind == 'function':
-            return self.data_response(
-                kw_api, getattr(self.env[self.model_id.model].sudo(),
-                                self.response_function)(**kw), )
+            try:
+                return self.data_response(
+                    kw_api, getattr(self.env[self.model_id.model].sudo(),
+                                    self.response_function)(**kw), )
+            except Exception as e:
+                return kw_api.response(
+                    code=400, error='Wrong Settings', data={'error': {
+                        'code': '400', 'message': e}}, )
         if not obj_id:
             obj_ids = self.env['kw.api.alien'].api_search(
                 model_name=self.model_id.model, domain=self.domain, **kw)
