@@ -191,7 +191,8 @@ class CustomEndpoint(models.Model):
             _logger.debug(e)
         data = kw_api.get_data_fields_by_name(
             self.api_get_inbound_field_pairs(m))
-        data = self.prepare_inbound_x2many_data(self.model_id.model, data)
+        data = self.env['kw.api.alien'].prepare_inbound_x2many_data(
+            self.model_id.model, data)
         try:
             if obj_id:
                 obj_id = m.browse(obj_id)
