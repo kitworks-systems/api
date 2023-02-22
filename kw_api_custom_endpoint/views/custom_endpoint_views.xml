@@ -164,7 +164,7 @@ env['res.partner'].create({'name': partner_name})
                                 <field name="model_field_id"/>
                                 <field name="ttype" invisible="1"/>
                                 <field name="relation" invisible="1"/>
-                                <field name="data_endpoint_id" invisible="1"/>
+                                <field name="data_endpoint_id"/>
 
                             </group>
                         </page>
