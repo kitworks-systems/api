@@ -7,7 +7,7 @@ from functools import wraps
 from odoo import fields, _, http
 from odoo.addons.kw_mixin.models.datetime_extract import (
     mining_date, mining_datetime, )
-from odoo.http import request, Response
+from odoo.http import request, Response, Dispatcher
 from odoo.tools import date_utils
 from psycopg2._psycopg import IntegrityError
 from werkzeug.exceptions import BadRequest
@@ -410,40 +410,25 @@ def kw_api_wrapper(token=True, api_key=False, paginate=False, get_json=True,
 def kw_api_route(route=None, **kw):
     routing = kw.copy()
     routing['kw_type'] = kw.get('type', 'http')
-    routing['type'] = 'json'
+    routing['type'] = 'kw_api'
     routing['auth'] = kw.get('type', 'public')
     routing['website'] = False
     routing['csrf'] = False
     return http.route(route=route, **routing)
 
 
-def get_json_data(self):
-    return json.loads(self.httprequest.get_data(as_text=True) or '{}')
+class KwApiDispatcher(Dispatcher):
+    routing_type = 'kw_api'
 
+    @classmethod
+    def is_compatible_with(cls, request):
+        return True
 
-http.Request.get_json_data = get_json_data
+    def dispatch(self, endpoint, args):
+        jsonrequest = json.loads(
+            self.request.httprequest.get_data(as_text=True) or '{}')
+        self.request.params = dict(jsonrequest.get('params', {}), **args)
+        return endpoint(**self.request.params)
 
-
-def dispatch(self, endpoint, args):
-    try:
-        self.jsonrequest = self.request.get_json_data()
-    except ValueError as exc:
-        raise BadRequest("Invalid JSON data") from exc
-
-    self.request.params = dict(self.jsonrequest.get('params', {}), **args)
-    ctx = self.request.params.pop('context', None)
-    if ctx is not None and self.request.db:
-        self.request.update_context(**ctx)
-
-    if self.request.db:
-        result = self.request.registry['ir.http']._dispatch(endpoint)
-    else:
-        result = endpoint(**self.request.params)
-
-    if endpoint.routing.get('kw_type') == 'http':
-        return result
-
-    return self._response(result)
-
-
-http.JsonRPCDispatcher.dispatch = dispatch
+    def handle_error(self, exc):
+        self.request.make_json_response({'error': exc})
