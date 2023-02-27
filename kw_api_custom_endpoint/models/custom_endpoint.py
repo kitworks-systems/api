@@ -168,8 +168,9 @@ class CustomEndpoint(models.Model):
                     code=400, error='Wrong Settings', data={'error': {
                         'code': '400', 'message': e}}, )
         if not obj_id:
-            obj_ids = self.env['kw.api.alien'].api_search(
+            domain_obj_ids = self.env['kw.api.alien'].api_search(
                 model_name=self.model_id.model, domain=self.domain, **kw)
+            obj_ids = self.api_parameter_search(obj_ids=domain_obj_ids, **kw)
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
         obj_id = self.env[self.model_id.model].sudo().search([
@@ -180,6 +181,16 @@ class CustomEndpoint(models.Model):
                     'code': '400', 'message': 'Wrong ID'}}, )
         kw_api.paginate = False
         return self.data_response(kw_api, obj_id)
+
+    def api_parameter_search(self, obj_ids, **kw):
+        searchable_field_ids = self.field_ids.filtered(
+            lambda x: x.is_searchable)
+        domain = [('id', 'in', obj_ids.ids)]
+        for field in searchable_field_ids:
+            key_value = kw.get(field.name)
+            if key_value:
+                domain.append((field.name, '=', key_value))
+        return self.env[self.model_id.model].sudo().search(domain)
 
     def change(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
@@ -237,6 +248,8 @@ class CustomEndpointField(models.Model):
         compute='_compute_inbound_name', inverse='_inverse_inbound_name', )
     is_changeable = fields.Boolean(
         default=True, )
+    is_searchable = fields.Boolean(
+        default=False, )
     endpoint_id = fields.Many2one(
         comodel_name='kw.api.custom.endpoint', )
     kind = fields.Selection(
