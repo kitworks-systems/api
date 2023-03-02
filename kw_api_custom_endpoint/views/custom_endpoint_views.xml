@@ -60,7 +60,7 @@
                                     <field name="is_changeable"/>
                                     <field name="inbound_name"/>
                                     <field name="inbound_api_name" invisible="1"/>
-                                    <field name="ttype" readonly="1"/>
+                                    <field name="ttype" readonly="1" optional="hide"/>
                                     <field name="endpoint_id" invisible="1"/>
                                     <field name="model_id" invisible="1"/>
                                     <field name="relation" invisible="1"/>

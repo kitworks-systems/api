@@ -5,12 +5,12 @@ import logging
 import math
 from functools import wraps
 
+from psycopg2._psycopg import IntegrityError
 from odoo import fields, _, http
 from odoo.addons.kw_mixin.models.datetime_extract import (
     mining_date, mining_datetime, )
 from odoo.http import request, Response
 from odoo.tools import date_utils
-from psycopg2._psycopg import IntegrityError
 
 _logger = logging.getLogger(__name__)
 
