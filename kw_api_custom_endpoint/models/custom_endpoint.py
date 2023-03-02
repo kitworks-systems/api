@@ -210,11 +210,11 @@ class CustomEndpoint(models.Model):
             if len(k) > 1:
                 if k[-1] == 'eq':
                     domain.append((s_field[0].name, '=', v))
-                if k[-1] == 'not_eq':
+                elif k[-1] == 'not_eq':
                     domain.append((s_field[0].name, '!=', v))
-                if k[-1] == 'empty':
+                elif k[-1] == 'empty':
                     domain.append((s_field[0].name, 'in', ['', False]))
-                if k[-1] == 'not_empty':
+                elif k[-1] == 'not_empty':
                     domain.append((s_field[0].name, 'not in', ['', False]))
                 elif k[-1] == 'gt':
                     domain.append((s_field[0].name, '>', v))
@@ -224,6 +224,14 @@ class CustomEndpoint(models.Model):
                     domain.append((s_field[0].name, '<', v))
                 elif k[-1] == 'lte':
                     domain.append((s_field[0].name, '<=', v))
+                elif k[-1] == 'like':
+                    domain.append((s_field[0].name, 'like', v))
+                elif k[-1] == 'ilike':
+                    domain.append((s_field[0].name, 'ilike', v))
+                elif k[-1] == 'not_like':
+                    domain.append((s_field[0].name, 'not like', v))
+                elif k[-1] == 'not_ilike':
+                    domain.append((s_field[0].name, 'not ilike', v))
                 continue
             if s_field.model_field_id.ttype in \
                     ['char', 'selection', 'text', 'html']:
