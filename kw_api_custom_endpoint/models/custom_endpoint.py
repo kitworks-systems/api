@@ -196,17 +196,17 @@ class CustomEndpoint(models.Model):
         kw_api.paginate = False
         return self.data_response(kw_api, obj_id)
 
+    # pylint: disable=too-many-branches
     def get_requested_domain(self, kw_api, **kw):
         domain = []
         searchable_fields = self.field_ids.filtered(lambda x: x.is_searchable)
         for k, v in kw.items():
             k = k.split('__')
-            _logger.info(k)
             if not v or k[0] not in searchable_fields.mapped('outbound_name'):
                 continue
             s_field = searchable_fields.filtered(
                 lambda x: x.outbound_name == k[0])
-            _logger.info(k)
+
             if len(k) > 1:
                 if k[-1] == 'eq':
                     domain.append((s_field[0].name, '=', v))
