@@ -6,8 +6,9 @@ import psycopg2
 
 from odoo import models, fields, api, _
 from odoo.http import request
+from odoo.osv.expression import AND
 
-from odoo.tools import safe_eval
+from odoo.tools.safe_eval import safe_eval
 
 _logger = logging.getLogger(__name__)
 
@@ -168,29 +169,69 @@ class CustomEndpoint(models.Model):
                     code=400, error='Wrong Settings', data={'error': {
                         'code': '400', 'message': e}}, )
         if not obj_id:
-            domain_obj_ids = self.env['kw.api.alien'].api_search(
-                model_name=self.model_id.model, domain=self.domain, **kw)
-            obj_ids = self.api_parameter_search(obj_ids=domain_obj_ids, **kw)
+            domain = self.get_requested_domain(kw_api, **kw)
+            try:
+                self_domain = safe_eval(self.domain)
+            except Exception as e:
+                _logger.debug(e)
+                self_domain = []
+            if not domain:
+                domain = self_domain
+            elif self_domain:
+                domain = AND([domain, self_domain])
+
+            obj_ids = self.env['kw.api.alien'].api_search(
+                model_name=self.model_id.model, domain=domain, **kw)
+
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
+
         obj_id = self.env[self.model_id.model].sudo().search([
             ('id', '=', obj_id), ], limit=1)
         if not obj_id:
             return kw_api.response(
                 code=400, error='Wrong ID', data={'error': {
                     'code': '400', 'message': 'Wrong ID'}}, )
+
         kw_api.paginate = False
         return self.data_response(kw_api, obj_id)
 
-    def api_parameter_search(self, obj_ids, **kw):
-        searchable_field_ids = self.field_ids.filtered(
-            lambda x: x.is_searchable)
-        domain = [('id', 'in', obj_ids.ids)]
-        for field in searchable_field_ids:
-            key_value = kw.get(field.name)
-            if key_value:
-                domain.append((field.name, '=', key_value))
-        return self.env[self.model_id.model].sudo().search(domain)
+    def get_requested_domain(self, kw_api, **kw):
+        domain = []
+        searchable_fields = self.field_ids.filtered(lambda x: x.is_searchable)
+        for k, v in kw.items():
+            k = k.split('__')
+            _logger.info(k)
+            if not v or k[0] not in searchable_fields.mapped('outbound_name'):
+                continue
+            s_field = searchable_fields.filtered(
+                lambda x: x.outbound_name == k[0])
+            _logger.info(k)
+            if len(k) > 1:
+                if k[-1] == 'eq':
+                    domain.append((s_field[0].name, '=', v))
+                if k[-1] == 'not_eq':
+                    domain.append((s_field[0].name, '!=', v))
+                if k[-1] == 'empty':
+                    domain.append((s_field[0].name, 'in', ['', False]))
+                if k[-1] == 'not_empty':
+                    domain.append((s_field[0].name, 'not in', ['', False]))
+                elif k[-1] == 'gt':
+                    domain.append((s_field[0].name, '>', v))
+                elif k[-1] == 'gte':
+                    domain.append((s_field[0].name, '>=', v))
+                elif k[-1] == 'lt':
+                    domain.append((s_field[0].name, '<', v))
+                elif k[-1] == 'lte':
+                    domain.append((s_field[0].name, '<=', v))
+                continue
+            if s_field.model_field_id.ttype in \
+                    ['char', 'selection', 'text', 'html']:
+                domain.append((s_field[0].name, 'ilike', v))
+            else:
+                # ['float', 'integer', 'boolean']
+                domain.append((s_field[0].name, '=', v))
+        return domain
 
     def change(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
