@@ -8,7 +8,7 @@ from odoo import models, fields, api, _
 from odoo.http import request
 from odoo.osv.expression import AND
 
-from odoo.tools.safe_eval import safe_eval
+from odoo.tools import safe_eval
 
 _logger = logging.getLogger(__name__)
 
