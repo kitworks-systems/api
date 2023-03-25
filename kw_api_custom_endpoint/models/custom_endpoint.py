@@ -8,7 +8,12 @@ from odoo import models, fields, api, _
 from odoo.http import request
 from odoo.osv.expression import AND
 
-from odoo.tools import safe_eval
+from odoo.tools.safe_eval import safe_eval
+from odoo.tools.safe_eval import time as safe_eval_time
+from odoo.tools.safe_eval import datetime as safe_eval_datetime
+from odoo.tools.safe_eval import dateutil as safe_eval_dateutil
+from odoo.tools.safe_eval import pytz as safe_eval_pytz
+from odoo.tools.safe_eval import json as safe_eval_json
 
 _logger = logging.getLogger(__name__)
 
@@ -349,16 +354,16 @@ class CustomEndpointField(models.Model):
             return {api_name: self.data_endpoint_id.api_get_data(
                 getattr(rec, self.name))}
         if self.kind == 'eval':
-            return {api_name: safe_eval.safe_eval(
+            return {api_name: safe_eval(
                 self.eval_source, {
                     'env': self.env,
                     'model': self.env[self.endpoint_id.model_id.model],
                     'record': rec,
-                    'time': safe_eval.time,
-                    'datetime': safe_eval.datetime,
-                    'dateutil': safe_eval.dateutil,
-                    'pytz': safe_eval.pytz,
-                    'json': safe_eval.json,
+                    'time': safe_eval_time,
+                    'datetime': safe_eval_datetime,
+                    'dateutil': safe_eval_dateutil,
+                    'pytz': safe_eval_pytz,
+                    'json': safe_eval_json,
                     'float_compare': fields.Float.compare,
                     'round': fields.Float.round,
                     'is_zero': fields.Float.is_zero,
