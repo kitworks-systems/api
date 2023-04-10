@@ -47,7 +47,7 @@ class ApiAlien(models.AbstractModel):
         if not rec:
             return {}
         rec.ensure_one()
-        if not hasattr(rec, field_name):
+        if not hasattr(rec, str(field_name)):
             return {}
         api_name = api_name or field_name
         res = {api_name: getattr(rec, field_name)}
