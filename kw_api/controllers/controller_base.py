@@ -4,7 +4,8 @@ import json
 import logging
 import math
 from functools import wraps
-
+from io import BytesIO
+from werkzeug.wsgi import wrap_file
 from psycopg2._psycopg import IntegrityError
 from odoo import fields, _, http
 from odoo.addons.kw_mixin.models.datetime_extract import (
@@ -175,7 +176,9 @@ class KwApi:
             data = {'result': data}
         body = json.dumps(data, default=date_utils.json_default,
                           ensure_ascii=ensure_ascii)
-        response = Response(body, status=code, headers=[
+        body = str.encode(body)
+        buf = wrap_file(http.request.httprequest.environ, BytesIO(body))
+        response = Response(buf, status=code, headers=[
             ('Content-Type', 'application/json'),
             ('Content-Length', len(body))])
         if cors:
