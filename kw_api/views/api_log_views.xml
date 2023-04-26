@@ -40,7 +40,7 @@
         <field name="name">kw.api.log.tree (kw_api_log)</field>
         <field name="model">kw.api.log</field>
         <field name="arch" type="xml">
-            <tree create="false">
+            <tree create="false" limit="50" offset="0">>
                 <field name="name" optional="show"/>
                 <field name="create_date" optional="show"/>
                 <field name="json" optional="hide"/>
