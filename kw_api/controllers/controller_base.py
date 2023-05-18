@@ -197,6 +197,9 @@ class KwApi:
                 'code': code, 'message': msg}}, )
 
     def err_response_kw_error(self, e):
+        _logger.info("----------------")
+        _logger.info(e)
+        _logger.info(e.args)
         debug_message = e.debug_message if hasattr(e, 'debug_message') \
             else e.args[0]
         user_message = e.user_message \
