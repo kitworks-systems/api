@@ -96,7 +96,6 @@ class KwApi:
             ], limit=1)
             if lang:
                 context.update({'lang': lang.code})
-
         if token:
             try:
                 self.token_string = \
@@ -395,17 +394,17 @@ def kw_api_wrapper(token=True, api_key=False, paginate=False, get_json=True,
                 except Exception as e:
                     return kw_api.err_response(
                         'request_error', 'JSON is invalid', e)
-            try:
-                return func(kw_api=kw_api, *args, **kwargs)
-            except IntegrityError as e:
-                # can't use the usual `http.request.env.cr` style,
-                # because `env` queries db and everything explodes
-                http.request._cr.rollback()
-                return kw_api.err_response_kw_error(e)
-            except Exception as e:
-                _logger.warning(e)
-                # raise e  # uncomment for local debug
-                return kw_api.err_response_kw_error(e)
+            # try:
+            return func(kw_api=kw_api, *args, **kwargs)
+            # except IntegrityError as e:
+            #     # can't use the usual `http.request.env.cr` style,
+            #     # because `env` queries db and everything explodes
+            #     http.request._cr.rollback()
+            #     return kw_api.err_response_kw_error(e)
+            # except Exception as e:
+            #     _logger.warning(e)
+            #     # raise e  # uncomment for local debug
+            #     return kw_api.err_response_kw_error(e)
 
         wrapper.original_func = func
         return wrapper
