@@ -10,7 +10,6 @@ from odoo.addons.kw_mixin.models.datetime_extract import (
 from odoo.http import request, Response, Dispatcher
 from odoo.tools import date_utils
 from psycopg2._psycopg import IntegrityError
-from werkzeug.exceptions import BadRequest
 
 _logger = logging.getLogger(__name__)
 
