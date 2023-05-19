@@ -10,12 +10,11 @@ from odoo.addons.kw_mixin.models.datetime_extract import (
 from odoo.http import request, Response, Dispatcher
 from odoo.tools import date_utils
 from psycopg2._psycopg import IntegrityError
-from werkzeug.exceptions import BadRequest
 
 _logger = logging.getLogger(__name__)
 
 
-# pylint: disable=R1710
+# pylint: disable=R1710, redefined-outer-name
 def default(o):
     if isinstance(o, (datetime.date, datetime.datetime)):
         return o.isoformat()
@@ -61,7 +60,8 @@ class KwApi:
     page_size = 100
     data = {}
 
-    # pylint: disable=too-many-branches, too-many-statements
+    # pylint: disable=too-many-branches, too-many-statements,
+    # redefined-outer-name
     def __init__(self, token=True, api_key=False, paginate=False,
                  get_json=True, cors=False, request_type='http', ):
         self.paginate = paginate
