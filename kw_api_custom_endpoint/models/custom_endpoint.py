@@ -130,7 +130,6 @@ class CustomEndpoint(models.Model):
 
                 return {api_name: f.data_endpoint_id.api_get_data(
                     getattr(rec, field_name))}
-
         return self.env['kw.api.alien'].api_get_field_value(
             rec, field_name, api_name, **kw)
 
