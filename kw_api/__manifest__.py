@@ -1,6 +1,6 @@
 {
     'name': 'Kitworks API',
-    'version': '14.0.1.1.5',
+    'version': '14.0.1.1.6',
     'license': 'LGPL-3',
     'category': 'Extra Tools',
 
@@ -14,6 +14,8 @@
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',
+
+        'data/ir.cron.xml',
 
         'views/api_main_menu_views.xml',
 

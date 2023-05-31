@@ -40,6 +40,7 @@ class ApiAlien(models.AbstractModel):
             res.update(self.api_get_field_value(rec, **field))
         return res
 
+    # pylint: disable=too-many-branches, too-many-statements
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
         if hasattr(rec, 'kw_api_get_field_value'):
             return rec.kw_api_get_field_value(

@@ -110,14 +110,16 @@ class CustomEndpoint(models.Model):
         if not rec:
             return False
         rec.ensure_one()
-        res = {'id': rec.id, 'write_date': rec.write_date, }
+        res = {'id': rec.id, }
+        if hasattr(rec, 'write_date'):
+            res['write_date'] = rec.write_date
         for f in self.field_ids:
             res.update(f.api_get_field_value(rec))
         return res
 
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
-        _logger.info(rec)
-        _logger.info(self.field_ids)
+        # _logger.info(rec)
+        # _logger.info(self.field_ids)
         field = rec._fields[field_name]
         api_name = api_name or field_name
         if field.type in ['many2one', 'many2many', 'one2many']:
