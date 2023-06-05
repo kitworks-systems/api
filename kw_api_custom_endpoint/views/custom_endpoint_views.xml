@@ -34,6 +34,7 @@
                             <field name="is_token_required"/>
                             <field name="is_api_key_required"/>
                             <field name="is_json_required"/>
+                            <field name="force_response_tz"/>
                         </group>
                         <group>
                             <field name="is_list_enabled"/>

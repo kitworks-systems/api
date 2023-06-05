@@ -8,7 +8,7 @@
     'website': 'https://kitworks.systems/',
 
     'depends': [
-        'kw_mixin', 'mail', 
+        'kw_mixin', 'mail',
     ],
 
     'data': [
