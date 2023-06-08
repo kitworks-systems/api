@@ -3,13 +3,14 @@ import json
 import logging
 import math
 from functools import wraps
-
+from io import BytesIO
+from werkzeug.wsgi import wrap_file
+from psycopg2._psycopg import IntegrityError
 from odoo import fields, _, http
 from odoo.addons.kw_mixin.models.datetime_extract import (
     mining_date, mining_datetime, )
 from odoo.http import request, Response, Dispatcher
 from odoo.tools import date_utils
-from psycopg2._psycopg import IntegrityError
 
 _logger = logging.getLogger(__name__)
 
@@ -95,7 +96,6 @@ class KwApi:
             ], limit=1)
             if lang:
                 context.update({'lang': lang.code})
-
         if token:
             try:
                 self.token_string = \
@@ -175,7 +175,9 @@ class KwApi:
             data = {'result': data}
         body = json.dumps(data, default=date_utils.json_default,
                           ensure_ascii=ensure_ascii)
-        response = Response(body, status=code, headers=[
+        body = str.encode(body)
+        buf = wrap_file(http.request.httprequest.environ, BytesIO(body))
+        response = Response(buf, status=code, headers=[
             ('Content-Type', 'application/json'),
             ('Content-Length', len(body))])
         if cors:
@@ -194,6 +196,9 @@ class KwApi:
                 'code': code, 'message': msg}}, )
 
     def err_response_kw_error(self, e):
+        # _logger.info("----------------")
+        # _logger.info(e)
+        # _logger.info(e.args)
         debug_message = e.debug_message if hasattr(e, 'debug_message') \
             else e.args[0]
         user_message = e.user_message \
@@ -296,7 +301,7 @@ class KwApi:
             if hasattr(obj, f) and f in data:
                 x2many_cls = (fields.Many2many, fields.One2many)
                 if isinstance(obj._fields.get(f), x2many_cls):
-                    _logger.info(data[f])
+                    # _logger.info(data[f])
                     if getattr(obj, f).ids != data[f]:
                         result[f] = [(6, 0, data[f])]
                     continue
