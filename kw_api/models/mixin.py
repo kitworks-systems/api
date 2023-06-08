@@ -1,7 +1,6 @@
 import logging
 
 from odoo import models
-from odoo.osv.expression import AND
 from odoo.tools.safe_eval import safe_eval
 
 _logger = logging.getLogger(__name__)
@@ -41,6 +40,7 @@ class ApiAlien(models.AbstractModel):
             res.update(self.api_get_field_value(rec, **field))
         return res
 
+    # pylint: disable=too-many-branches, too-many-statements
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
         if hasattr(rec, 'kw_api_get_field_value'):
             return rec.kw_api_get_field_value(
@@ -48,7 +48,7 @@ class ApiAlien(models.AbstractModel):
         if not rec:
             return {}
         rec.ensure_one()
-        if not hasattr(rec, field_name):
+        if not hasattr(rec, str(field_name)):
             return {}
         api_name = api_name or field_name
         res = {api_name: getattr(rec, field_name)}
@@ -84,6 +84,13 @@ class ApiAlien(models.AbstractModel):
                 f'{field_name}_checksum': attachment.checksum,
                 f'{field_name}_file_size': attachment.file_size,
                 f'{field_name}_mimetype': attachment.mimetype, }
+        if field.type in ['char', 'text']:
+            false_if_empty = bool(self.env['ir.config_parameter'].sudo(
+            ).get_param(key='kw_api.kw_api_use_false_if_empty'))
+            if not false_if_empty:
+                for item in res:
+                    if not res[item]:
+                        res[item] = ''
         return res
 
     def api_get_short_value(self, rec, **kw):
@@ -118,13 +125,17 @@ class ApiAlien(models.AbstractModel):
         m = self.env[model_name].sudo()
         if hasattr(m, 'kw_api_search'):
             return m.kw_api_search(**kw)
-        domain = []
+        domain = kw.get('domain', [])
+        if isinstance(domain, str):
+            try:
+                domain = safe_eval(domain)
+            except Exception as e:
+                _logger.debug(e)
+                domain = []
         if kw.get('update_date'):
             update_date = kw.get('update_date')
             update_date = self.kw_mining_datetime(update_date, silent='True')
             domain.append(('write_date', '>', update_date))
-        if kw.get('domain'):
-            domain = AND([domain, safe_eval(kw.get('domain'))])
         return self.env[model_name].sudo().search(domain)
 
     def prepare_inbound_x2many_data(self, model_name, data, **kw):

@@ -2,6 +2,7 @@ image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:16.0-simple
 
 variables:
     SERIES_BRANCH: '16.0'
+
     ODOO_ADMIN_PASS: admin
     CI_JOB_TOKEN_GIT_HOST: 'gitlab.crnd.pro'
 
@@ -9,7 +10,6 @@ variables:
 
 .only-stable-branch: &only_stable_branch
     only:
-        - "16.0"
 
 .only-dev-branch: &only_dev_branch
     only:
@@ -54,7 +54,7 @@ flake8:
 pylint:
     stage: static-test
     script:
-        - odoo-helper lint pylint --jslintrc=./.jslintrc .
+        - odoo-helper lint pylint .
     <<: *except_auto_commits
 
 stylelint:
