@@ -1,5 +1,6 @@
 import json
 import logging
+from datetime import datetime, timedelta
 
 from odoo import fields, models, api
 
@@ -51,3 +52,10 @@ class ApiLog(models.Model):
                 vals_list[x] = self.try_convert2formatted_json(
                     vals_list.get(x))
         return super().write(vals_list)
+
+    @api.model
+    def call_clear_logs(self):
+        del_date = datetime.now() - timedelta(
+            days=int(self.env['ir.config_parameter'].sudo(
+            ).get_param(key='kw_api.kw_api_log_storage_days') or 1))
+        self.sudo().search([('create_date', '<', del_date), ]).unlink()

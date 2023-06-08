@@ -19,6 +19,8 @@
                     <field name="url" widget="CopyClipboardChar"/>
                     <group>
                         <group>
+                            <field name="kind" widget="statusbar"
+                                   options="{'clickable': '1'}"/>
                             <field name="model_id"/>
                         </group>
                         <group>
@@ -32,6 +34,7 @@
                             <field name="is_token_required"/>
                             <field name="is_api_key_required"/>
                             <field name="is_json_required"/>
+                            <field name="force_response_tz"/>
                         </group>
                         <group>
                             <field name="is_list_enabled"/>
@@ -45,24 +48,34 @@
                         <field name="model_model" invisible="1"/>
                         <field name="domain" widget="domain"
                                options="{'model': 'model_model'}"/>
-
                     </group>
-                    <field name="field_ids">
-                        <tree editable="bottom">
-                            <field name="model_field_id"/>
-                            <field name="outbound_name"/>
-                            <field name="outbound_api_name" invisible="1"/>
-                            <field name="is_changeable"/>
-                            <field name="inbound_name"/>
-                            <field name="inbound_api_name" invisible="1"/>
-                            <field name="ttype" readonly="1"/>
-                            <field name="endpoint_id" invisible="1"/>
-                            <field name="model_id" invisible="1"/>
-                            <field name="relation" invisible="1"/>
-                            <field name="data_endpoint_id"/>
-                        </tree>
-                    </field>
-                    <field name="description"/>
+                    <notebook>
+                        <page string="Fields" attrs="{'invisible': [('kind','!=', 'fields')]}">
+                            <field name="field_ids">
+                                <tree>
+                                    <field name="kind"/>
+                                    <field name="model_field_id"/>
+                                    <field name="outbound_name"/>
+                                    <field name="outbound_api_name" invisible="1"/>
+                                    <field name="is_searchable"/>
+                                    <field name="is_changeable"/>
+                                    <field name="inbound_name"/>
+                                    <field name="inbound_api_name" invisible="1"/>
+                                    <field name="ttype" readonly="1" optional="hide"/>
+                                    <field name="endpoint_id" invisible="1"/>
+                                    <field name="model_id" invisible="1"/>
+                                    <field name="relation" invisible="1"/>
+                                    <field name="data_endpoint_id"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Function" attrs="{'invisible': [('kind','!=', 'function')]}">
+                            <field name="response_function"/>
+                        </page>
+                        <page string="Description">
+                            <field name="description"/>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>
@@ -89,4 +102,78 @@
               action="kw_api_custom_endpoint_act_window"
               parent="kw_api.kw_api_main_menu"
               name="Custom Endpoint" sequence="200"/>
+
+
+    <record id="kw_api_custom_endpoint_field_form" model="ir.ui.view">
+        <field name="name">kw.api.custom.endpoint.field.form (kw_api_log)</field>
+        <field name="model">kw.api.custom.endpoint.field</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="kind" widget="statusbar"
+                               options="{'clickable': '1'}"/>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="outbound_name"
+                                   attrs="{'required': [('kind','!=', 'field')]}"/>
+                            <field name="outbound_api_name" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="inbound_name"/>
+                            <field name="inbound_api_name" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Code"
+                              attrs="{'invisible': [('kind','!=', 'eval')]}">
+                            <field name="eval_source" widget="ace"
+                                   options="{'mode': 'python'}"/>
+                        </page>
+                        <page string="Help" name="help_info" attrs="{'invisible': [('kind','!=', 'eval')]}">
+                            <group>
+                                <div style="margin-top: 4px;">
+                                    <h3>Help with Python expressions</h3>
+                                    <p>Various fields may use Python code or Python expressions. The following variables can be used:</p>
+                                    <ul>
+                                        <li><code>env</code>: Odoo Environment on which the action is triggered</li>
+                                        <li><code>model</code>: Odoo Model of the record on which the action is triggered; is a void recordset</li>
+                                        <li><code>record</code>: record on which the action is triggered; may be void</li>
+                                        <li><code>time</code>, <code>datetime</code>, <code>dateutil</code>, <code>pytz</code>: useful Python libraries</li>
+                                        <li><code>float_compare</code>, <code>round</code>, <code>is_zero</code>: Odoo
+                                function to compare floats based on
+                                specific precisions</li>
+
+                                    </ul>
+                                    <div>
+                                        <p>Example of Python code</p>
+                                        <code style="white-space: pre-wrap">
+partner_name = record.name + '_code'
+env['res.partner'].create({'name': partner_name})
+                                        </code>
+                                    </div>
+                                </div>
+                            </group>
+                        </page>
+                        <page string="Field"
+                              attrs="{'invisible': [('kind','!=', 'field')]}">
+
+                            <group>
+                                <field name="is_searchable"/>
+                                <field name="is_changeable"/>
+                                <field name="name"/>
+                                <field name="model_id" invisible="1"/>
+                                <field name="model_field_id"/>
+                                <field name="ttype" invisible="1"/>
+                                <field name="relation" invisible="1"/>
+                                <field name="data_endpoint_id"/>
+
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
 </odoo>
