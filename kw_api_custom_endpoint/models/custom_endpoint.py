@@ -7,6 +7,7 @@ import psycopg2
 from odoo import models, fields, api, _
 from odoo.http import request
 from odoo.osv.expression import AND
+from odoo.tools import format_datetime
 
 from odoo.tools.safe_eval import safe_eval
 from odoo.tools.safe_eval import time as safe_eval_time
@@ -14,6 +15,8 @@ from odoo.tools.safe_eval import datetime as safe_eval_datetime
 from odoo.tools.safe_eval import dateutil as safe_eval_dateutil
 from odoo.tools.safe_eval import pytz as safe_eval_pytz
 from odoo.tools.safe_eval import json as safe_eval_json
+
+from odoo.addons.base.models.res_partner import _tz_get
 
 _logger = logging.getLogger(__name__)
 
@@ -68,6 +71,9 @@ class CustomEndpoint(models.Model):
         related='model_id.model', )
     response_function = fields.Char()
 
+    force_response_tz = fields.Selection(
+        selection=_tz_get, )
+
     def kwapi_params(self):
         self.ensure_one()
         return {
@@ -110,14 +116,16 @@ class CustomEndpoint(models.Model):
         if not rec:
             return False
         rec.ensure_one()
-        res = {'id': rec.id, 'write_date': rec.write_date, }
+        res = {'id': rec.id, }
+        if hasattr(rec, 'write_date'):
+            res['write_date'] = format_datetime(
+                rec.env, rec.write_date, tz=self.force_response_tz,
+                dt_format=False, )
         for f in self.field_ids:
             res.update(f.api_get_field_value(rec))
         return res
 
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
-        _logger.info(rec)
-        _logger.info(self.field_ids)
         field = rec._fields[field_name]
         api_name = api_name or field_name
         if field.type in ['many2one', 'many2many', 'one2many']:
@@ -130,7 +138,6 @@ class CustomEndpoint(models.Model):
 
                 return {api_name: f.data_endpoint_id.api_get_data(
                     getattr(rec, field_name))}
-
         return self.env['kw.api.alien'].api_get_field_value(
             rec, field_name, api_name, **kw)
 
@@ -345,6 +352,11 @@ class CustomEndpointField(models.Model):
         self.ensure_one()
         api_name = self.outbound_name
         if self.kind == 'field':
+            if self.ttype in ['datetime', ]:
+                return {api_name: format_datetime(
+                    env=self.env, value=getattr(rec, self.name),
+                    tz=self.endpoint_id.force_response_tz or 'UTC',
+                    dt_format=False, )}
             if self.ttype not in ['many2one', 'many2many', 'one2many']:
                 return self.env['kw.api.alien'].api_get_field_value(
                     rec, self.name, api_name, **kw)

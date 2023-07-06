@@ -40,6 +40,7 @@ class ApiAlien(models.AbstractModel):
             res.update(self.api_get_field_value(rec, **field))
         return res
 
+    # pylint: disable=too-many-branches, too-many-statements
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
         if hasattr(rec, 'kw_api_get_field_value'):
             return rec.kw_api_get_field_value(
@@ -83,6 +84,13 @@ class ApiAlien(models.AbstractModel):
                 f'{field_name}_checksum': attachment.checksum,
                 f'{field_name}_file_size': attachment.file_size,
                 f'{field_name}_mimetype': attachment.mimetype, }
+        if field.type in ['char', 'text']:
+            false_if_empty = bool(self.env['ir.config_parameter'].sudo(
+            ).get_param(key='kw_api.kw_api_use_false_if_empty'))
+            if not false_if_empty:
+                for item in res:
+                    if not res[item]:
+                        res[item] = ''
         return res
 
     def api_get_short_value(self, rec, **kw):

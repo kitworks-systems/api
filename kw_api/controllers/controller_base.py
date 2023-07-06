@@ -96,7 +96,6 @@ class KwApi:
             ], limit=1)
             if lang:
                 context.update({'lang': lang.code})
-
         if token:
             try:
                 self.token_string = \
@@ -197,6 +196,9 @@ class KwApi:
                 'code': code, 'message': msg}}, )
 
     def err_response_kw_error(self, e):
+        # _logger.info("----------------")
+        # _logger.info(e)
+        # _logger.info(e.args)
         debug_message = e.debug_message if hasattr(e, 'debug_message') \
             else e.args[0]
         user_message = e.user_message \
@@ -299,7 +301,7 @@ class KwApi:
             if hasattr(obj, f) and f in data:
                 x2many_cls = (fields.Many2many, fields.One2many)
                 if isinstance(obj._fields.get(f), x2many_cls):
-                    _logger.info(data[f])
+                    # _logger.info(data[f])
                     if getattr(obj, f).ids != data[f]:
                         result[f] = [(6, 0, data[f])]
                     continue
