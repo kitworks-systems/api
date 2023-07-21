@@ -46,3 +46,7 @@ class ResConfigSettings(models.TransientModel):
     kw_api_log_storage_days = fields.Integer(
         default=1, string='API log storage days',
         config_parameter='kw_api.kw_api_log_storage_days', )
+    kw_api_text_log_limit = fields.Integer(
+        default=100, string='Limit for log text fields, Kb',
+        config_parameter='kw_api.kw_api_text_log_limit',
+        help='If data bigger then limit, it will stored to file', )

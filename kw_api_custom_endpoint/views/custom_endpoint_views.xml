@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <record id="kw_api_custom_endpoint_search" model="ir.ui.view">
-        <field name="name">kw.api.custom.endpoint.search (kw_api_log)</field>
+    <record id="kw_api_custom_endpoint_tree" model="ir.ui.view">
+        <field name="name">kw.api.custom.endpoint.tree (kw_api_custom_endpoint)</field>
         <field name="model">kw.api.custom.endpoint</field>
         <field name="arch" type="xml">
-            <search>
+            <tree>
                 <field name="name"/>
-            </search>
+                <field name="model_id" optional="hide"/>
+                <field name="model_model" optional="show"/>
+                <field name="api_name" optional="show"/>
+                <field name="url" optional="hide"/>
+            </tree>
         </field>
     </record>
 
     <record id="kw_api_custom_endpoint_form" model="ir.ui.view">
-        <field name="name">kw.api.custom.endpoint.form (kw_api_log)</field>
+        <field name="name">kw.api.custom.endpoint.form (kw_api_custom_endpoint)</field>
         <field name="model">kw.api.custom.endpoint</field>
         <field name="arch" type="xml">
             <form>
@@ -81,13 +85,15 @@
         </field>
     </record>
 
-    <record id="kw_api_custom_endpoint_tree" model="ir.ui.view">
-        <field name="name">kw.api.custom.endpoint.tree (kw_api_log)</field>
+    <record id="kw_api_custom_endpoint_search" model="ir.ui.view">
+        <field name="name">kw.api.custom.endpoint.search (kw_api_custom_endpoint)</field>
         <field name="model">kw.api.custom.endpoint</field>
         <field name="arch" type="xml">
-            <tree>
-                <field name="name" optional="show"/>
-            </tree>
+            <search>
+                <field name="name"/>
+                <field name="model_model"/>
+                <field name="api_name"/>
+            </search>
         </field>
     </record>
 
@@ -105,7 +111,7 @@
 
 
     <record id="kw_api_custom_endpoint_field_form" model="ir.ui.view">
-        <field name="name">kw.api.custom.endpoint.field.form (kw_api_log)</field>
+        <field name="name">kw.api.custom.endpoint.field.form (kw_api_custom_endpoint)</field>
         <field name="model">kw.api.custom.endpoint.field</field>
         <field name="arch" type="xml">
             <form>
