@@ -218,6 +218,19 @@ class CustomEndpoint(models.Model):
                 continue
             s_field = searchable_fields.filtered(
                 lambda x: x.outbound_name == k[0])
+            if s_field.model_field_id.ttype in [
+                    'integer', 'many2one', 'many2many', 'many2one_reference',
+                    'monetary', ]:
+                try:
+                    v = int(v)
+                except Exception as e:
+                    _logger.debug(e)
+
+            if s_field.model_field_id.ttype == 'float':
+                try:
+                    v = float(v)
+                except Exception as e:
+                    _logger.debug(e)
 
             if len(k) > 1:
                 if k[-1] == 'eq':
