@@ -1,3 +1,4 @@
+import base64
 import json
 import logging
 from datetime import datetime, timedelta
@@ -16,13 +17,19 @@ class ApiLog(models.Model):
         string='URL', )
     json = fields.Text()
 
+    json_file = fields.Binary()
+
     post = fields.Text()
+
+    post_file = fields.Binary()
 
     headers = fields.Text()
 
     error = fields.Text()
 
     response = fields.Text()
+
+    response_file = fields.Binary()
 
     ip = fields.Char()
 
@@ -40,18 +47,37 @@ class ApiLog(models.Model):
             _logger.debug(e)
         return val
 
-    @api.model
+    @api.model_create_multi
     def create(self, vals_list):
-        for x in ['json', 'post', 'response']:
-            vals_list[x] = self.try_convert2formatted_json(vals_list.get(x))
+        lim = int(self.env['ir.config_parameter'].sudo(
+        ).get_param(key='kw_api.kw_api_text_log_limit') or 100)
+        for vals in vals_list:
+            for x in ['json', 'post', 'response']:
+                if not vals.get(x):
+                    continue
+                if len(vals.get(x)) <= lim * 1024:
+                    vals[x] = self.try_convert2formatted_json(vals.get(x))
+                else:
+                    vals[f'{x}_file'] = base64.b64encode(
+                        self.try_convert2formatted_json(vals.get(x)))
+                    vals[x] = ''
+
         return super().create(vals_list)
 
-    def write(self, vals_list):
+    def write(self, vals):
+        lim = int(self.env['ir.config_parameter'].sudo(
+        ).get_param(key='kw_api.kw_api_text_log_limit') or 100)
         for x in ['json', 'post', 'response']:
-            if x in vals_list:
-                vals_list[x] = self.try_convert2formatted_json(
-                    vals_list.get(x))
-        return super().write(vals_list)
+            if not vals.get(x):
+                continue
+            if len(vals.get(x)) <= lim * 1024:
+                vals[x] = self.try_convert2formatted_json(vals.get(x))
+            else:
+                data = self.try_convert2formatted_json(vals.get(x))
+                data = str.encode(data)
+                vals[f'{x}_file'] = base64.b64encode(data)
+                vals[x] = ''
+        return super().write(vals)
 
     @api.model
     def call_clear_logs(self):

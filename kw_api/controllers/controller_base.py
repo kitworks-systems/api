@@ -430,9 +430,11 @@ class KwApiDispatcher(Dispatcher):
         return True
 
     def dispatch(self, endpoint, args):
+        self.request.params = dict(request.httprequest.args)
         jsonrequest = json.loads(
             self.request.httprequest.get_data(as_text=True) or '{}')
-        self.request.params = dict(jsonrequest.get('params', {}), **args)
+        self.request.params.update(dict(jsonrequest.get('params', {}), **args))
+
         return endpoint(**self.request.params)
 
     def handle_error(self, exc):

@@ -86,6 +86,11 @@
                                                for="kw_api_log_storage_days"/>
                                         <field name="kw_api_log_storage_days"/>
                                     </div>
+                                    <div class="row">
+                                        <label class="col-lg-5 o_light_label"
+                                               for="kw_api_text_log_limit"/>
+                                        <field name="kw_api_text_log_limit"/>
+                                    </div>
                                 </div>
                             </div>
 
