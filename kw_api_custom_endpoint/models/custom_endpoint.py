@@ -116,13 +116,28 @@ class CustomEndpoint(models.Model):
         if not rec:
             return False
         rec.ensure_one()
+        rd = kw.get('relation_display', False)
+        if rd == 'pure_id':
+            return rec.id
         res = {'id': rec.id, }
-        if hasattr(rec, 'write_date'):
+        if rd == 'id_only':
+            return res
+        if rd in ['id_date', 'id_name_date', False] and \
+                hasattr(rec, 'write_date'):
+            if self.force_response_tz:
+                tz = self.force_response_tz
+            elif kw.get('tz'):
+                tz = kw.get('tz')
+            else:
+                tz = 'UTC'
             res['write_date'] = format_datetime(
-                rec.env, rec.write_date, tz=self.force_response_tz,
-                dt_format=False, )
+                rec.env, rec.write_date, tz=tz, dt_format=False, )
+        if rd in ['id_name', 'id_name_date'] and hasattr(rec, 'name'):
+            res['name'] = rec.name
+        if rd not in ['data_endpoint', False]:
+            return res
         for f in self.field_ids:
-            res.update(f.api_get_field_value(rec))
+            res.update(f.api_get_field_value(rec, **kw))
         return res
 
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
@@ -342,6 +357,12 @@ class CustomEndpointField(models.Model):
         domain="[('model_id.model', '=', relation)]")
     eval_source = fields.Text(
         default='\n\n\n\n\n\n\n', )
+    relation_display = fields.Selection(
+        defalut='data_endpoint',
+        selection=[('pure_id', 'Pure ID'), ('id_only', 'Only ID'),
+                   ('id_name', 'ID & name'), ('id_date', 'ID & write_date'),
+                   ('id_name_date', 'ID, name & write_date'),
+                   ('data_endpoint', 'Data endpoint'), ], )
 
     def _compute_outbound_name(self):
         for obj in self:
@@ -364,20 +385,27 @@ class CustomEndpointField(models.Model):
     def api_get_field_value(self, rec, **kw):
         self.ensure_one()
         api_name = self.outbound_name
+        if self.endpoint_id.force_response_tz:
+            tz = self.endpoint_id.force_response_tz
+        elif kw.get('tz'):
+            tz = kw.get('tz')
+        else:
+            tz = 'UTC'
         if self.kind == 'field':
             if self.ttype in ['datetime', ]:
                 return {api_name: format_datetime(
                     env=self.env, value=getattr(rec, self.name),
-                    tz=self.endpoint_id.force_response_tz or 'UTC',
-                    dt_format=False, )}
+                    tz=tz, dt_format=False, )}
             if self.ttype not in ['many2one', 'many2many', 'one2many']:
                 return self.env['kw.api.alien'].api_get_field_value(
                     rec, self.name, api_name, **kw)
             if self.ttype == 'many2one':
                 return {api_name: self.data_endpoint_id.api_get_record_value(
-                    getattr(rec, self.name))}
+                    rec=getattr(rec, self.name), tz=tz,
+                    relation_display=self.relation_display)}
             return {api_name: self.data_endpoint_id.api_get_data(
-                getattr(rec, self.name))}
+                rec=getattr(rec, self.name), tz=tz,
+                relation_display=self.relation_display)}
         if self.kind == 'eval':
             return {api_name: safe_eval(
                 self.eval_source, {
