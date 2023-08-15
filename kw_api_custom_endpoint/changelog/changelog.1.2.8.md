@@ -1,1 +1,2 @@
-Fix M2O and Integer searching domain
+Adds relational fields display selection 
+Fix timezone bug
