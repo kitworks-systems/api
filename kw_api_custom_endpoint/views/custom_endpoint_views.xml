@@ -53,6 +53,10 @@
                         <field name="domain" widget="domain"
                                options="{'model': 'model_model'}"/>
                     </group>
+                    <group>
+                        <field name="logging_is_required"/>
+                        <field name="log_expire_days"/>
+                    </group>
                     <notebook>
                         <page string="Fields" attrs="{'invisible': [('kind','!=', 'fields')]}">
                             <field name="field_ids">

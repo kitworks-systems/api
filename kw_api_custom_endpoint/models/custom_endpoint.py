@@ -74,6 +74,9 @@ class CustomEndpoint(models.Model):
     force_response_tz = fields.Selection(
         selection=_tz_get, )
 
+    logging_is_required = fields.Boolean(default=True)
+    log_expire_days = fields.Integer(default=1)
+
     def kwapi_params(self):
         self.ensure_one()
         return {
