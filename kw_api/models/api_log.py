@@ -100,9 +100,14 @@ class ApiLog(models.Model):
         for endpoint in endpoints:
             delete_days_endpoint = int(endpoint.log_expire_days)
             del_date = datetime.now() - timedelta(
-                days=min(delete_days_endpoint, delete_days_global_config) or 1
+                days=(delete_days_endpoint or 1)
             )
             items = self.sudo().search([('create_date', '<', del_date),
                                         ('name', '=', endpoint.url)])
             if items:
                 items.unlink()
+
+        del_date_global = datetime.now() - timedelta(
+            days=(delete_days_global_config or 1)
+        )
+        self.sudo().search([('create_date', '<', del_date_global)]).unlink()
