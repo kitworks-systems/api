@@ -23,8 +23,7 @@ class CustomEndpointController(http.Controller):
                 code=404, error='404: Not Found', data={'error': {
                     'code': '404', 'message': '404: Not Found'}}, )
 
-        kw_api = KwApi(logging_is_required=endpoint.logging_is_required,
-                       **endpoint.kwapi_params())
+        kw_api = KwApi(**endpoint.kwapi_params())
 
         if endpoint.is_api_key_required:
             api_key_p = request.env['kw.api.key'].sudo().get_api_key()

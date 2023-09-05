@@ -84,7 +84,9 @@ class CustomEndpoint(models.Model):
             'api_key': self.is_api_key_required,
             'paginate': self.is_paginated,
             'get_json': self.is_json_required,
-            'cors': self.is_cors_required, }
+            'cors': self.is_cors_required,
+            'logging_is_required': self.logging_is_required
+        }
 
     @api.onchange('model_id')
     def onchange_model_id(self):
