@@ -1,6 +1,6 @@
 import logging
 
-from odoo import models
+from odoo import models, SUPERUSER_ID
 from odoo.tools.safe_eval import safe_eval
 
 _logger = logging.getLogger(__name__)
@@ -122,9 +122,9 @@ class ApiAlien(models.AbstractModel):
         return res
 
     def api_search(self, model_name, **kw):
-        m = self.env[model_name].sudo()
-        if hasattr(m, 'kw_api_search'):
-            return m.kw_api_search(**kw)
+        model = self.env[model_name].with_user(kw.get('user', SUPERUSER_ID))
+        if hasattr(model, 'kw_api_search'):
+            return model.kw_api_search(**kw)
         domain = kw.get('domain', [])
         if isinstance(domain, str):
             try:
@@ -136,7 +136,8 @@ class ApiAlien(models.AbstractModel):
             update_date = kw.get('update_date')
             update_date = self.kw_mining_datetime(update_date, silent='True')
             domain.append(('write_date', '>', update_date))
-        return self.env[model_name].sudo().search(domain)
+
+        return model.search(domain)
 
     def prepare_inbound_x2many_data(self, model_name, data, **kw):
         m = self.env[model_name].sudo()
