@@ -232,7 +232,9 @@ class CustomEndpoint(models.Model):
                 domain = AND([domain, self_domain])
 
             obj_ids = self.env['kw.api.alien'].api_search(
-                model_name=self.model_id.model, domain=domain, **kw)
+                model_name=self.model_id.model,
+                domain=domain, **kw
+            )
 
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
