@@ -72,29 +72,11 @@ class CustomEndpointController(http.Controller):
             _logger.debug(e)
         kw['update_date'] = request.httprequest.args.get('update_date')
 
-        if endpoint.is_token_required:
-            http_token = request.httprequest.headers.environ.get(
-                'HTTP_X_TOKEN'
+        if request.env.user.id != 4:
+            return endpoint.response(
+                kw_api=kw_api,
+                obj_id=obj_id,
+                user=request.env.user,
+                **kw
             )
-            if http_token:
-                token = request.env['kw.api.token'].sudo().search(
-                    [('name', '=', http_token)], limit=1
-                )
-                if token:
-                    user = token.user_id
-                    return endpoint.response(
-                        kw_api=kw_api,
-                        obj_id=obj_id,
-                        user=user, **kw
-                    )
-                return KwApi().response(
-                    code=403, error="403: Token doesn't exist",
-                    data={'error': {
-                        'code': '403',
-                        'message': "403: Token doesn't exist"}
-                    },
-                )
-            return KwApi().response(
-                code=403, error='403: Token required', data={'error': {
-                    'code': '403', 'message': '403: Token required'}}, )
         return endpoint.response(kw_api=kw_api, obj_id=obj_id, **kw)
