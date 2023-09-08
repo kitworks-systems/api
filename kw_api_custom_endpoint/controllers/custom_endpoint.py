@@ -72,11 +72,15 @@ class CustomEndpointController(http.Controller):
             _logger.debug(e)
         kw['update_date'] = request.httprequest.args.get('update_date')
 
-        if request.env.user.id != 4:
-            return endpoint.response(
-                kw_api=kw_api,
-                obj_id=obj_id,
-                user=request.env.user,
-                **kw
-            )
+        if endpoint.is_token_required:
+            if request.env.user.id != 4:
+                return endpoint.response(
+                    kw_api=kw_api,
+                    obj_id=obj_id,
+                    user=request.env.user,
+                    **kw
+                )
+            return KwApi().response(
+                code=403, error='403: Missed true token', data={'error': {
+                    'code': '403', 'message': '403: Missed true token'}}, )
         return endpoint.response(kw_api=kw_api, obj_id=obj_id, **kw)
