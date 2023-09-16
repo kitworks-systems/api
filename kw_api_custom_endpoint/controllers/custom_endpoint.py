@@ -14,7 +14,7 @@ class CustomEndpointController(http.Controller):
     @kw_api_route(
         methods=['GET', 'POST', 'DELETE'],
         route=['/kw_api/custom/<string:api_name>',
-               '/kw_api/custom/<string:api_name>/<int:obj_id>'])
+               '/kw_api/custom/<string:api_name>/<string:obj_id>'])
     def kw_api_custom_response(self, api_name, obj_id=False, **kw):
         endpoint = request.env['kw.api.custom.endpoint'].sudo().search([
             ('api_name', '=', api_name)], limit=1)
@@ -24,7 +24,18 @@ class CustomEndpointController(http.Controller):
                 code=404, error='404: Not Found', data={'error': {
                     'code': '404', 'message': '404: Not Found'}}, )
 
+        # check id_field is integer then use integer else string
+        model_id_field_rec = request.env['ir.model.fields'].sudo().search(
+            [('model', '=', endpoint.model_id.model),
+             ('name', '=', endpoint.model_id_field)], limit=1)
+        if model_id_field_rec.ttype == 'integer':
+            obj_id = int(obj_id)
+        elif model_id_field_rec.ttype != 'char':
+            return KwApi().response(code=404, error='404: Not Found',
+                data={'error': {'code': '404', 'message': '404: Not Found'}}, )
+
         kw_api = KwApi(**endpoint.kwapi_params())
+        kw = dict(kw, request_method=request.httprequest.method)
 
         if endpoint.is_api_key_required:
             api_key_p = request.env['kw.api.key'].sudo().get_api_key()
@@ -70,7 +81,8 @@ class CustomEndpointController(http.Controller):
             kw_api.page_size = int(page_size)
         except Exception as e:
             _logger.debug(e)
-        kw['update_date'] = request.httprequest.args.get('update_date')
+        if request.httprequest.args.get('update_date'):
+            kw['update_date'] = request.httprequest.args.get('update_date')
 
         if endpoint.is_token_required:
             if request.env.user.id != 4:
