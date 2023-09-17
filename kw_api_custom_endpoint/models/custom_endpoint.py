@@ -126,9 +126,9 @@ class CustomEndpoint(models.Model):
                     [('model', '=', rec.model_id.model),
                      ('name', '=', rec.model_id_field)], limit=1)
                 if not model_id_field_rec:
-                    raise UserError('Model ID Field not found in Model')
+                    raise UserError(_('Model ID Field not found in Model'))
                 if model_id_field_rec.ttype not in ['integer', 'char']:
-                    raise UserError('Model ID Field must be integer or char')
+                    raise UserError(_('Model ID Field must be integer or char'))
 
     def _compute_description(self):
         for obj in self:
@@ -336,7 +336,6 @@ class CustomEndpoint(models.Model):
             kw_api.data = {}
             _logger.debug(e)
         # run function
-        print((self.id, self.kind, self.model_id_field))
         if self.kind == 'function':
             return self.response(kw_api, obj_id, **kw)
         data = kw_api.get_data_fields_by_name(

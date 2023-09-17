@@ -31,8 +31,10 @@ class CustomEndpointController(http.Controller):
         if model_id_field_rec.ttype == 'integer':
             obj_id = int(obj_id)
         elif model_id_field_rec.ttype != 'char':
-            return KwApi().response(code=404, error='404: Not Found',
-                data={'error': {'code': '404', 'message': '404: Not Found'}}, )
+            return KwApi().response(
+                code=404,
+                error='404: Not Found',
+                data={'error': {'code': '404', 'message': '404: Not Found'}})
 
         kw_api = KwApi(**endpoint.kwapi_params())
         kw = dict(kw, request_method=request.httprequest.method)
