@@ -128,7 +128,8 @@ class CustomEndpoint(models.Model):
                 if not model_id_field_rec:
                     raise UserError(_('Model ID Field not found in Model'))
                 if model_id_field_rec.ttype not in ['integer', 'char']:
-                    raise UserError(_('Model ID Field must be integer or char'))
+                    raise UserError(
+                        _('Model ID Field must be integer or char'))
 
     def _compute_description(self):
         for obj in self:
