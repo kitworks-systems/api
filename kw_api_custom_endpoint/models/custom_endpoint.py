@@ -74,6 +74,28 @@ class CustomEndpoint(models.Model):
     force_response_tz = fields.Selection(
         selection=_tz_get, )
 
+    logging_is_required = fields.Boolean(default=True)
+    log_expire_days = fields.Integer(default=1)
+
+    logs_count = fields.Integer(string='Logs count',
+                                compute='_compute_logs_count')
+
+    def _compute_logs_count(self):
+        for rec in self:
+            rec.logs_count = self.env['kw.api.log'].search_count(
+                [('name', '=', rec.url)]
+            )
+
+    def action_view_logs(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Logs',
+            'res_model': 'kw.api.log',
+            'domain': [('name', '=', self.url)],
+            'view_mode': 'tree,form',
+            'target': 'current',
+        }
+
     def kwapi_params(self):
         self.ensure_one()
         return {
@@ -81,7 +103,9 @@ class CustomEndpoint(models.Model):
             'api_key': self.is_api_key_required,
             'paginate': self.is_paginated,
             'get_json': self.is_json_required,
-            'cors': self.is_cors_required, }
+            'cors': self.is_cors_required,
+            'logging_is_required': self.logging_is_required,
+        }
 
     @api.onchange('model_id')
     def onchange_model_id(self):
