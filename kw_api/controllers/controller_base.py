@@ -73,6 +73,7 @@ class KwApi:
         # _logger.info(dict(request.httprequest.environ.get('wsgi.input')))
         try:
             if logging_is_required:
+                # it create if logging_enabled and logging_is_required
                 self.log = request.env['kw.api.log'].sudo().create({
                     'method': request.httprequest.method,
                     'ip': request.httprequest.environ['REMOTE_ADDR'],
@@ -81,7 +82,7 @@ class KwApi:
                     'json': request.httprequest.data,
                 })
         except Exception as e:
-            _logger.info(e)
+            _logger.info('KwApi init: kw.api.log create Error: %s', e)
         else:
             # pylint: disable=E8102
             request._cr.commit()
@@ -113,7 +114,8 @@ class KwApi:
                     self.token = request.env['kw.api.token'].sudo().search(
                         [('name', '=', self.token_string)], limit=1)
                     if self.token:
-                        self.log.login = self.token.user_id.login
+                        if self.log:
+                            self.log.login = self.token.user_id.login
                     else:
                         self.token_string = ''  # nosec B105
                     if self.token and self.token.is_expired:
@@ -138,7 +140,7 @@ class KwApi:
         if api_key:
             for k, v in request.env['kw.api.key'].sudo().get_api_key().items():
                 setattr(self, k, v)
-            if self.api_key:
+            if self.api_key and self.log:
                 self.log.login = self.api_key.name
         request.env.context = context
 
