@@ -50,7 +50,7 @@ class ApiLog(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         logging_enabled = self.env['ir.config_parameter'].sudo(
-        ).get_param(key='kw_api.kw_api_text_log_limit')
+        ).get_param(key='kw_api.kw_api_is_log_enabled')
 
         if logging_enabled:
             lim = int(self.env['ir.config_parameter'].sudo(
@@ -70,7 +70,7 @@ class ApiLog(models.Model):
 
     def write(self, vals):
         logging_enabled = self.env['ir.config_parameter'].sudo(
-        ).get_param(key='kw_api.kw_api_text_log_limit')
+        ).get_param(key='kw_api.kw_api_is_log_enabled')
 
         if logging_enabled:
             lim = int(self.env['ir.config_parameter'].sudo(
