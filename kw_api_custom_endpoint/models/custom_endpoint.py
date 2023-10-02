@@ -18,6 +18,8 @@ from odoo.tools.safe_eval import json as safe_eval_json
 
 from odoo.addons.base.models.res_partner import _tz_get
 
+from odoo.odoo import SUPERUSER_ID
+
 _logger = logging.getLogger(__name__)
 
 
@@ -237,8 +239,11 @@ class CustomEndpoint(models.Model):
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
 
-        obj_id = self.env[self.model_id.model].sudo().search([
-            ('id', '=', obj_id), ], limit=1)
+
+        obj_id = self.env[self.model_id.model].with_user(kw.get(
+            'user',
+            SUPERUSER_ID
+        )).search([('id', '=', obj_id), ], limit=1)
         if not obj_id:
             return kw_api.response(
                 code=400, error='Wrong ID', data={'error': {
