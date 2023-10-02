@@ -151,7 +151,7 @@ class CustomEndpoint(models.Model):
 
     def api_get_data(self, rec, **kw):
         if self.domain:
-            domain = json.loads(self.domain)
+            domain = safe_eval(self.domain)
             domain.append(["id", "in", rec.ids])
             rec = rec.search(domain)
         return [self.api_get_record_value(obj, **kw) for obj in rec]
