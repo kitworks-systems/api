@@ -4,7 +4,7 @@ import math
 
 import psycopg2
 
-from odoo import models, fields, api, _
+from odoo import models, fields, api, _, SUPERUSER_ID
 from odoo.http import request
 from odoo.osv.expression import AND
 from odoo.tools import format_datetime
@@ -18,7 +18,6 @@ from odoo.tools.safe_eval import json as safe_eval_json
 
 from odoo.addons.base.models.res_partner import _tz_get
 
-from odoo.odoo import SUPERUSER_ID
 
 _logger = logging.getLogger(__name__)
 
