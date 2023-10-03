@@ -20,6 +20,15 @@
         <field name="arch" type="xml">
             <form>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_logs" type="object" class="oe_stat_button" icon="fa-sticky-note" attrs="{'invisible': [('logs_count', '=', 0)]}">
+                            <div class="o_stat_info">
+                                <field name="logs_count" class="o_stat_value"/>
+                                <span class="o_stat_text" attrs="{'invisible': [('logs_count', '=', 1)]}">Logs</span>
+                                <span class="o_stat_text" attrs="{'invisible': [('logs_count', '>', 1)]}">Log</span>
+                            </div>
+                        </button>
+                    </div>
                     <field name="url" widget="CopyClipboardChar"/>
                     <group>
                         <group>
@@ -30,22 +39,6 @@
                         <group>
                             <field name="name"/>
                             <field name="api_name"/>
-                        </group>
-                    </group>
-                    <group>
-                        <group>
-                            <field name="is_paginated"/>
-                            <field name="is_token_required"/>
-                            <field name="is_api_key_required"/>
-                            <field name="is_json_required"/>
-                            <field name="force_response_tz"/>
-                        </group>
-                        <group>
-                            <field name="is_list_enabled"/>
-                            <field name="is_get_enabled"/>
-                            <field name="is_create_enabled"/>
-                            <field name="is_update_enabled"/>
-                            <field name="is_delete_enabled"/>
                         </group>
                     </group>
                     <group>
@@ -77,8 +70,34 @@
                         <page string="Function" attrs="{'invisible': [('kind','!=', 'function')]}">
                             <field name="response_function"/>
                         </page>
+                        <page string="Requirements">
+                            <group>
+                                <field name="is_paginated"/>
+                                <field name="is_token_required"/>
+                                <field name="is_api_key_required"/>
+                                <field name="is_json_required"/>
+                                <field name="force_response_tz"/>
+                            </group>
+                        </page>
+                        <page string="Permits">
+                            <group>
+                                <field name="is_list_enabled"/>
+                                <field name="is_get_enabled"/>
+                                <field name="is_create_enabled"/>
+                                <field name="is_update_enabled"/>
+                                <field name="is_delete_enabled"/>
+                            </group>
+                        </page>
+                        <page string="Logging">
+                            <group>
+                                <field name="logging_is_required"/>
+                                <field name="log_expire_days"/>
+                            </group>
+                        </page>
                         <page string="Description">
-                            <field name="description"/>
+                            <group>
+                                <field name="description"/>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>
