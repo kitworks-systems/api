@@ -7,6 +7,11 @@
     'author': 'Kitworks Systems',
     'website': 'https://kitworks.systems/',
 
+    'images': [
+        'static/description/cover.png',
+        'static/description/icon.png',
+    ],
+
     'depends': [
         'kw_mixin', 'mail',
     ],
