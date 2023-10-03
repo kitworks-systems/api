@@ -76,11 +76,11 @@
                                                for="kw_api_key_attachment_required"/>
                                         <field name="kw_api_key_attachment_required"/>
                                     </div>
-<!--                                    <div class="row">-->
-<!--                                        <label class="col-lg-5 o_light_label"-->
-<!--                                               for="kw_api_is_log_enabled"/>-->
-<!--                                        <field name="kw_api_is_log_enabled"/>-->
-<!--                                    </div>-->
+                                    <div class="row">
+                                        <label class="col-lg-5 o_light_label"
+                                               for="kw_api_is_log_enabled"/>
+                                        <field name="kw_api_is_log_enabled"/>
+                                    </div>
                                     <div class="row">
                                         <label class="col-lg-5 o_light_label"
                                                for="kw_api_log_storage_days"/>

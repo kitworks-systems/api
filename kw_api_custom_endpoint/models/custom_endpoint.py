@@ -4,7 +4,7 @@ import math
 
 import psycopg2
 
-from odoo import models, fields, api, _
+from odoo import models, fields, api, _, SUPERUSER_ID
 from odoo.http import request
 from odoo.osv.expression import AND
 from odoo.tools import format_datetime
@@ -17,6 +17,7 @@ from odoo.tools.safe_eval import pytz as safe_eval_pytz
 from odoo.tools.safe_eval import json as safe_eval_json
 
 from odoo.addons.base.models.res_partner import _tz_get
+
 
 _logger = logging.getLogger(__name__)
 
@@ -74,6 +75,28 @@ class CustomEndpoint(models.Model):
     force_response_tz = fields.Selection(
         selection=_tz_get, )
 
+    logging_is_required = fields.Boolean(default=True)
+    log_expire_days = fields.Integer(default=1)
+
+    logs_count = fields.Integer(string='Logs count',
+                                compute='_compute_logs_count')
+
+    def _compute_logs_count(self):
+        for rec in self:
+            rec.logs_count = self.env['kw.api.log'].search_count(
+                [('name', '=', rec.url)]
+            )
+
+    def action_view_logs(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Logs',
+            'res_model': 'kw.api.log',
+            'domain': [('name', '=', self.url)],
+            'view_mode': 'tree,form',
+            'target': 'current',
+        }
+
     def kwapi_params(self):
         self.ensure_one()
         return {
@@ -81,7 +104,9 @@ class CustomEndpoint(models.Model):
             'api_key': self.is_api_key_required,
             'paginate': self.is_paginated,
             'get_json': self.is_json_required,
-            'cors': self.is_cors_required, }
+            'cors': self.is_cors_required,
+            'logging_is_required': self.logging_is_required,
+        }
 
     @api.onchange('model_id')
     def onchange_model_id(self):
@@ -198,8 +223,10 @@ class CustomEndpoint(models.Model):
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
 
-        obj_id = self.env[self.model_id.model].sudo().search([
-            ('id', '=', obj_id), ], limit=1)
+        obj_id = self.env[self.model_id.model].with_user(kw.get(
+            'user',
+            SUPERUSER_ID
+        )).search([('id', '=', obj_id), ], limit=1)
         if not obj_id:
             return kw_api.response(
                 code=400, error='Wrong ID', data={'error': {
