@@ -5,6 +5,7 @@ import math
 import psycopg2
 
 from odoo import models, fields, api, _, SUPERUSER_ID
+from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.osv.expression import AND
 from odoo.tools import format_datetime
@@ -40,6 +41,9 @@ class CustomEndpoint(models.Model):
         comodel_name='ir.model', required=True, ondelete='cascade',
         # domain=[('transient', '=', False), ('is_abstract', '=', False)])
         domain=[('transient', '=', False), ])
+    model_id_field = fields.Char(
+        string='Model ID Field',
+        default='id')
     field_ids = fields.One2many(
         comodel_name='kw.api.custom.endpoint.field',
         inverse_name='endpoint_id', )
@@ -104,7 +108,7 @@ class CustomEndpoint(models.Model):
             'paginate': self.is_paginated,
             'get_json': self.is_json_required,
             'cors': self.is_cors_required,
-            'logging_is_required': self.logging_is_required,
+            'logging_is_required': self.logging_is_required
         }
 
     @api.onchange('model_id')
@@ -113,6 +117,19 @@ class CustomEndpoint(models.Model):
             if obj.model_id:
                 obj.name = obj.model_id.name
                 obj.api_name = obj.model_id.model
+
+    @api.onchange('model_id_field')
+    def check_model_id_field(self):
+        for rec in self:
+            if rec.model_id and rec.model_id_field:
+                model_id_field_rec = self.env['ir.model.fields'].search(
+                    [('model', '=', rec.model_id.model),
+                     ('name', '=', rec.model_id_field)], limit=1)
+                if not model_id_field_rec:
+                    raise UserError(_('Model ID Field not found in Model'))
+                if model_id_field_rec.ttype not in ['integer', 'char']:
+                    raise UserError(
+                        _('Model ID Field must be integer or char'))
 
     def _compute_description(self):
         for obj in self:
@@ -133,7 +150,10 @@ class CustomEndpoint(models.Model):
                 [('is_changeable', '=', True)], )]
 
     def api_get_data(self, rec, **kw):
-
+        if self.domain:
+            domain = safe_eval(self.domain)
+            domain.append(["id", "in", rec.ids])
+            rec = rec.search(domain)
         return [self.api_get_record_value(obj, **kw) for obj in rec]
 
     def api_get_record_value(self, rec, **kw):
@@ -198,13 +218,14 @@ class CustomEndpoint(models.Model):
             total_pages = math.ceil(total_elements / kw_api.page_size)
             data = {
                 'content': data,
+                'code': '200',
                 'totalElements': total_elements,
                 'totalPages': total_pages,
                 'numberOfElements': number_of_elements,
                 'number': kw_api.page_index,
                 'last': (total_pages - kw_api.page_index) <= 0, }
         else:
-            data = {'content': data, }
+            data = {'content': data, 'code': '200'}
 
         return kw_api.response(code=200, data=data)
 
@@ -212,9 +233,12 @@ class CustomEndpoint(models.Model):
         self.ensure_one()
         if self.kind == 'function':
             try:
+                kw_api.data = kw_api.data if kw_api.data else {}
                 return self.data_response(
-                    kw_api, getattr(self.env[self.model_id.model].sudo(),
-                                    self.response_function)(**kw), )
+                    kw_api,
+                    getattr(self.env[self.model_id.model].sudo(),
+                            self.response_function)(
+                        **dict(kw, obj_id=obj_id, param_data=kw_api.data)))
             except Exception as e:
                 return kw_api.response(
                     code=400, error='Wrong Settings', data={'error': {
@@ -232,7 +256,9 @@ class CustomEndpoint(models.Model):
                 domain = AND([domain, self_domain])
 
             obj_ids = self.env['kw.api.alien'].api_search(
-                model_name=self.model_id.model, domain=domain, **kw)
+                model_name=self.model_id.model,
+                domain=domain, **kw
+            )
 
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
@@ -240,7 +266,7 @@ class CustomEndpoint(models.Model):
         obj_id = self.env[self.model_id.model].with_user(kw.get(
             'user',
             SUPERUSER_ID
-        )).search([('id', '=', obj_id), ], limit=1)
+        )).search([(self.model_id_field, '=', obj_id), ], limit=1)
         if not obj_id:
             return kw_api.response(
                 code=400, error='Wrong ID', data={'error': {
@@ -315,13 +341,17 @@ class CustomEndpoint(models.Model):
         except Exception as e:
             kw_api.data = {}
             _logger.debug(e)
+        # run function
+        if self.kind == 'function':
+            return self.response(kw_api, obj_id, **kw)
         data = kw_api.get_data_fields_by_name(
             self.api_get_inbound_field_pairs(m))
         data = self.env['kw.api.alien'].prepare_inbound_x2many_data(
             self.model_id.model, data)
         try:
             if obj_id:
-                obj_id = m.browse(obj_id)
+                obj_id = m.search(
+                    [(self.model_id_field, '=', obj_id)], limit=1)
                 obj_id.write(data)
             else:
                 obj_id = m.create(data)
@@ -336,8 +366,12 @@ class CustomEndpoint(models.Model):
     def delete(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
         m = self.env[self.model_id.model].sudo()
+        # run function
+        if self.kind == 'function':
+            return self.response(kw_api, obj_id, **kw)
         try:
-            obj_id = m.browse(obj_id)
+            obj_id = m.search(
+                [(self.model_id_field, '=', obj_id)], limit=1)
             obj_id.unlink()
         except Exception as e:
             return kw_api.response(
