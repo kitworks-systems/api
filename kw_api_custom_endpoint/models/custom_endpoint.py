@@ -5,6 +5,7 @@ import math
 import psycopg2
 
 from odoo import models, fields, api, _, SUPERUSER_ID
+from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.osv.expression import AND
 from odoo.tools import format_datetime
@@ -41,6 +42,9 @@ class CustomEndpoint(models.Model):
         comodel_name='ir.model', required=True, ondelete='cascade',
         # domain=[('transient', '=', False), ('is_abstract', '=', False)])
         domain=[('transient', '=', False), ])
+    model_id_field = fields.Char(
+        string='Model ID Field',
+        default='id')
     field_ids = fields.One2many(
         comodel_name='kw.api.custom.endpoint.field',
         inverse_name='endpoint_id', )
@@ -105,7 +109,7 @@ class CustomEndpoint(models.Model):
             'paginate': self.is_paginated,
             'get_json': self.is_json_required,
             'cors': self.is_cors_required,
-            'logging_is_required': self.logging_is_required,
+            'logging_is_required': self.logging_is_required
         }
 
     @api.onchange('model_id')
@@ -114,6 +118,19 @@ class CustomEndpoint(models.Model):
             if obj.model_id:
                 obj.name = obj.model_id.name
                 obj.api_name = obj.model_id.model
+
+    @api.onchange('model_id_field')
+    def check_model_id_field(self):
+        for rec in self:
+            if rec.model_id and rec.model_id_field:
+                model_id_field_rec = self.env['ir.model.fields'].search(
+                    [('model', '=', rec.model_id.model),
+                     ('name', '=', rec.model_id_field)], limit=1)
+                if not model_id_field_rec:
+                    raise UserError(_('Model ID Field not found in Model'))
+                if model_id_field_rec.ttype not in ['integer', 'char']:
+                    raise UserError(
+                        _('Model ID Field must be integer or char'))
 
     def _compute_description(self):
         for obj in self:
@@ -134,20 +151,38 @@ class CustomEndpoint(models.Model):
                 [('is_changeable', '=', True)], )]
 
     def api_get_data(self, rec, **kw):
-
+        if self.domain:
+            domain = safe_eval(self.domain)
+            domain.append(["id", "in", rec.ids])
+            rec = rec.search(domain)
         return [self.api_get_record_value(obj, **kw) for obj in rec]
 
     def api_get_record_value(self, rec, **kw):
         if not rec:
             return False
         rec.ensure_one()
+        rd = kw.get('relation_display', False)
+        if rd == 'pure_id':
+            return rec.id
         res = {'id': rec.id, }
-        if hasattr(rec, 'write_date'):
+        if rd == 'id_only':
+            return res
+        if rd in ['id_date', 'id_name_date', False] and \
+                hasattr(rec, 'write_date'):
+            if self.force_response_tz:
+                tz = self.force_response_tz
+            elif kw.get('tz'):
+                tz = kw.get('tz')
+            else:
+                tz = 'UTC'
             res['write_date'] = format_datetime(
-                rec.env, rec.write_date, tz=self.force_response_tz,
-                dt_format=False, )
+                rec.env, rec.write_date, tz=tz, dt_format=False, )
+        if rd in ['id_name', 'id_name_date'] and hasattr(rec, 'name'):
+            res['name'] = rec.name
+        if rd not in ['data_endpoint', False]:
+            return res
         for f in self.field_ids:
-            res.update(f.api_get_field_value(rec))
+            res.update(f.api_get_field_value(rec, **kw))
         return res
 
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
@@ -184,13 +219,14 @@ class CustomEndpoint(models.Model):
             total_pages = math.ceil(total_elements / kw_api.page_size)
             data = {
                 'content': data,
+                'code': '200',
                 'totalElements': total_elements,
                 'totalPages': total_pages,
                 'numberOfElements': number_of_elements,
                 'number': kw_api.page_index,
                 'last': (total_pages - kw_api.page_index) <= 0, }
         else:
-            data = {'content': data, }
+            data = {'content': data, 'code': '200'}
 
         return kw_api.response(code=200, data=data)
 
@@ -198,9 +234,12 @@ class CustomEndpoint(models.Model):
         self.ensure_one()
         if self.kind == 'function':
             try:
+                kw_api.data = kw_api.data if kw_api.data else {}
                 return self.data_response(
-                    kw_api, getattr(self.env[self.model_id.model].sudo(),
-                                    self.response_function)(**kw), )
+                    kw_api,
+                    getattr(self.env[self.model_id.model].sudo(),
+                            self.response_function)(
+                        **dict(kw, obj_id=obj_id, param_data=kw_api.data)))
             except Exception as e:
                 return kw_api.response(
                     code=400, error='Wrong Settings', data={'error': {
@@ -218,7 +257,9 @@ class CustomEndpoint(models.Model):
                 domain = AND([domain, self_domain])
 
             obj_ids = self.env['kw.api.alien'].api_search(
-                model_name=self.model_id.model, domain=domain, **kw)
+                model_name=self.model_id.model,
+                domain=domain, **kw
+            )
 
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
@@ -226,7 +267,7 @@ class CustomEndpoint(models.Model):
         obj_id = self.env[self.model_id.model].with_user(kw.get(
             'user',
             SUPERUSER_ID
-        )).search([('id', '=', obj_id), ], limit=1)
+        )).search([(self.model_id_field, '=', obj_id), ], limit=1)
         if not obj_id:
             return kw_api.response(
                 code=400, error='Wrong ID', data={'error': {
@@ -301,13 +342,17 @@ class CustomEndpoint(models.Model):
         except Exception as e:
             kw_api.data = {}
             _logger.debug(e)
+        # run function
+        if self.kind == 'function':
+            return self.response(kw_api, obj_id, **kw)
         data = kw_api.get_data_fields_by_name(
             self.api_get_inbound_field_pairs(m))
         data = self.env['kw.api.alien'].prepare_inbound_x2many_data(
             self.model_id.model, data)
         try:
             if obj_id:
-                obj_id = m.browse(obj_id)
+                obj_id = m.search(
+                    [(self.model_id_field, '=', obj_id)], limit=1)
                 obj_id.write(data)
             else:
                 obj_id = m.create(data)
@@ -322,8 +367,12 @@ class CustomEndpoint(models.Model):
     def delete(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
         m = self.env[self.model_id.model].sudo()
+        # run function
+        if self.kind == 'function':
+            return self.response(kw_api, obj_id, **kw)
         try:
-            obj_id = m.browse(obj_id)
+            obj_id = m.search(
+                [(self.model_id_field, '=', obj_id)], limit=1)
             obj_id.unlink()
         except Exception as e:
             return kw_api.response(
@@ -369,6 +418,12 @@ class CustomEndpointField(models.Model):
         domain="[('model_id.model', '=', relation)]")
     eval_source = fields.Text(
         default='\n\n\n\n\n\n\n', )
+    relation_display = fields.Selection(
+        defalut='data_endpoint',
+        selection=[('pure_id', 'Pure ID'), ('id_only', 'Only ID'),
+                   ('id_name', 'ID & name'), ('id_date', 'ID & write_date'),
+                   ('id_name_date', 'ID, name & write_date'),
+                   ('data_endpoint', 'Data endpoint'), ], )
 
     def _compute_outbound_name(self):
         for obj in self:
@@ -391,20 +446,27 @@ class CustomEndpointField(models.Model):
     def api_get_field_value(self, rec, **kw):
         self.ensure_one()
         api_name = self.outbound_name
+        if self.endpoint_id.force_response_tz:
+            tz = self.endpoint_id.force_response_tz
+        elif kw.get('tz'):
+            tz = kw.get('tz')
+        else:
+            tz = 'UTC'
         if self.kind == 'field':
             if self.ttype in ['datetime', ]:
                 return {api_name: format_datetime(
                     env=self.env, value=getattr(rec, self.name),
-                    tz=self.endpoint_id.force_response_tz or 'UTC',
-                    dt_format=False, )}
+                    tz=tz, dt_format=False, )}
             if self.ttype not in ['many2one', 'many2many', 'one2many']:
                 return self.env['kw.api.alien'].api_get_field_value(
                     rec, self.name, api_name, **kw)
             if self.ttype == 'many2one':
                 return {api_name: self.data_endpoint_id.api_get_record_value(
-                    getattr(rec, self.name))}
+                    rec=getattr(rec, self.name), tz=tz,
+                    relation_display=self.relation_display)}
             return {api_name: self.data_endpoint_id.api_get_data(
-                getattr(rec, self.name))}
+                rec=getattr(rec, self.name), tz=tz,
+                relation_display=self.relation_display)}
         if self.kind == 'eval':
             return {api_name: safe_eval(
                 self.eval_source, {
