@@ -114,7 +114,6 @@ class KwApi:
                     self.token = request.env['kw.api.token'].sudo().search(
                         [('name', '=', self.token_string)], limit=1)
                     if self.token:
-                        # ERROR there
                         if self.log:
                             self.log.login = self.token.user_id.login
                     else:
