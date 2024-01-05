@@ -47,47 +47,37 @@ class ApiLog(models.Model):
             _logger.debug(e)
         return val
 
-    # @api.model_create_multi
-    # def create(self, vals_list):
-    #     logging_enabled = self.env['ir.config_parameter'].sudo(
-    #     ).get_param(key='kw_api.kw_api_is_log_enabled')
+    @api.model_create_multi
+    def create(self, vals_list):
+        lim = int(self.env['ir.config_parameter'].sudo(
+        ).get_param(key='kw_api.kw_api_text_log_limit') or 100)
+        for vals in vals_list:
+            for x in ['json', 'post', 'response']:
+                if not vals.get(x):
+                    continue
+                if len(vals.get(x)) <= lim * 1024:
+                    vals[x] = self.try_convert2formatted_json(vals.get(x))
+                else:
+                    vals[f'{x}_file'] = base64.b64encode(
+                        self.try_convert2formatted_json(vals.get(x)))
+                    vals[x] = ''
 
-    #     if logging_enabled:
-    #         lim = int(self.env['ir.config_parameter'].sudo(
-    #         ).get_param(key='kw_api.kw_api_text_log_limit') or 100)
-    #         for vals in vals_list:
-    #             for x in ['json', 'post', 'response']:
-    #                 if not vals.get(x):
-    #                     continue
-    #                 if len(vals.get(x)) <= lim * 1024:
-    #                     vals[x] = self.try_convert2formatted_json(vals.get(x))
-    #                 else:
-    #                     vals[f'{x}_file'] = base64.b64encode(
-    #                         self.try_convert2formatted_json(vals.get(x)))
-    #                     vals[x] = ''
+        return super().create(vals_list)
 
-    #         return super().create(vals_list)
-    #     return None
-
-    # def write(self, vals):
-    #     logging_enabled = self.env['ir.config_parameter'].sudo(
-    #     ).get_param(key='kw_api.kw_api_is_log_enabled')
-
-    #     if logging_enabled:
-    #         lim = int(self.env['ir.config_parameter'].sudo(
-    #         ).get_param(key='kw_api.kw_api_text_log_limit') or 100)
-    #         for x in ['json', 'post', 'response']:
-    #             if not vals.get(x):
-    #                 continue
-    #             if len(vals.get(x)) <= lim * 1024:
-    #                 vals[x] = self.try_convert2formatted_json(vals.get(x))
-    #             else:
-    #                 data = self.try_convert2formatted_json(vals.get(x))
-    #                 data = str.encode(data)
-    #                 vals[f'{x}_file'] = base64.b64encode(data)
-    #                 vals[x] = ''
-    #         return super().write(vals)
-    #     return None
+    def write(self, vals):
+        lim = int(self.env['ir.config_parameter'].sudo(
+        ).get_param(key='kw_api.kw_api_text_log_limit') or 100)
+        for x in ['json', 'post', 'response']:
+            if not vals.get(x):
+                continue
+            if len(vals.get(x)) <= lim * 1024:
+                vals[x] = self.try_convert2formatted_json(vals.get(x))
+            else:
+                data = self.try_convert2formatted_json(vals.get(x))
+                data = str.encode(data)
+                vals[f'{x}_file'] = base64.b64encode(data)
+                vals[x] = ''
+        return super().write(vals)
 
     @api.model
     def call_clear_logs(self):
