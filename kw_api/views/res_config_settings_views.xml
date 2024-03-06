@@ -7,9 +7,10 @@
         <field name="priority" eval="5"/>
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//div[hasclass('settings')]" position="inside">
-                <div class="app_settings_block" data-string="kw_api"
-                     string="API" data-key="kw_api">
+            <xpath expr="//form" position="inside">
+                <app data-string="kw_api" name="kw_api"
+                     string="API" logo="kw_api/static/description/icon.png">
+
                     <h2>API</h2>
                     <div class="row mt16 o_settings_container">
                         <div class="col-xs-12 col-md-12 o_setting_box"
@@ -43,43 +44,8 @@
                                     </div>
                                     <div class="row">
                                         <label class="col-lg-5 o_light_label"
-                                               for="kw_api_ensure_ascii"/>
-                                        <field name="kw_api_ensure_ascii"/>
-                                    </div>
-                                    <div class="row">
-                                        <label class="col-lg-5 o_light_label"
-                                               for="kw_api_update_lang_from_header"/>
-                                        <field name="kw_api_update_lang_from_header"/>
-                                    </div>
-                                    <div class="row">
-                                        <label class="col-lg-5 o_light_label"
                                                for="kw_api_update_lang_param_name"/>
                                         <field name="kw_api_update_lang_param_name"/>
-                                    </div>
-                                    <div class="row">
-                                        <label class="col-lg-5 o_light_label"
-                                               for="kw_api_one_token_per_user"/>
-                                        <field name="kw_api_one_token_per_user"/>
-                                    </div>
-                                    <div class="row">
-                                        <label class="col-lg-5 o_light_label"
-                                               for="kw_api_user_result_wrapper"/>
-                                        <field name="kw_api_user_result_wrapper"/>
-                                    </div>
-                                    <div class="row">
-                                        <label class="col-lg-5 o_light_label"
-                                               for="kw_api_use_false_if_empty"/>
-                                        <field name="kw_api_use_false_if_empty"/>
-                                    </div>
-                                    <div class="row">
-                                        <label class="col-lg-5 o_light_label"
-                                               for="kw_api_key_attachment_required"/>
-                                        <field name="kw_api_key_attachment_required"/>
-                                    </div>
-                                    <div class="row">
-                                        <label class="col-lg-5 o_light_label"
-                                               for="kw_api_is_log_enabled"/>
-                                        <field name="kw_api_is_log_enabled"/>
                                     </div>
                                     <div class="row">
                                         <label class="col-lg-5 o_light_label"
@@ -91,12 +57,38 @@
                                                for="kw_api_text_log_limit"/>
                                         <field name="kw_api_text_log_limit"/>
                                     </div>
+                                    <div class="row mt-5">
+                                        <div class="col-lg-6">
+                                            <setting id="kw_api_ensure_ascii_setting">
+                                                <field name="kw_api_ensure_ascii"/>
+                                            </setting>
+                                            <setting id="kw_api_key_attachment_required_setting">
+                                                <field name="kw_api_key_attachment_required"/>
+                                            </setting>
+                                            <setting id="kw_api_update_lang_from_header_setting">
+                                                <field name="kw_api_update_lang_from_header"/>
+                                            </setting>
+                                            <setting id="kw_api_one_token_per_user_setting">
+                                                <field name="kw_api_one_token_per_user"/>
+                                            </setting>
+                                        </div>
+                                        <div class="col-lg-6">
+                                            <setting id="kw_api_user_result_wrapper_setting">
+                                                <field name="kw_api_user_result_wrapper"/>
+                                            </setting>
+                                            <setting id="kw_api_use_false_if_empty_setting">
+                                                <field name="kw_api_use_false_if_empty"/>
+                                            </setting>
+                                            <setting id="kw_api_is_log_enabled_setting">
+                                                <field name="kw_api_is_log_enabled"/>
+                                            </setting>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
-
                         </div>
                     </div>
-                </div>
+                </app>
             </xpath>
         </field>
     </record>

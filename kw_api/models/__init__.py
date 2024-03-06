@@ -3,6 +3,6 @@ from . import (
     api_log,
     api_key,
     res_config_settings,
-    token,
+    api_token,
     res_users,
 )
