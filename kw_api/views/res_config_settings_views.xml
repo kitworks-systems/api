@@ -8,8 +8,10 @@
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
-                <app data-string="kw_api" name="kw_api"
-                     string="API" logo="kw_api/static/description/icon.png">
+                <app data-string="kw_api"
+                     name="kw_api"
+                     string="API"
+                     logo="kw_api/static/description/icon.png">
 
                     <h2>API</h2>
                     <div class="row mt16 o_settings_container">
@@ -105,6 +107,6 @@
 
     <menuitem id="kws_api_res_config_settings_menu"
               action="kws_api_res_config_settings_act_window"
-              parent="kw_api_settings_main_menu"
-              name="Settings" sequence="0"/>
+              parent="kw_api_main_menu"
+              name="API Settings" sequence="999"/>
 </odoo>

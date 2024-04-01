@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
+
     <record id="kw_api_log_kw_api_log_search" model="ir.ui.view">
         <field name="name">kw.api.log.search (kw_api_log)</field>
         <field name="model">kw.api.log</field>
@@ -63,5 +64,6 @@
     <menuitem id="kw_api_log_kw_api_log_menu"
               action="kw_api_log_kw_api_log_act_window"
               parent="kw_api_main_menu"
-              name="LOGs" sequence="200"/>
+              name="LOGs"
+              sequence="200"/>
 </odoo>
