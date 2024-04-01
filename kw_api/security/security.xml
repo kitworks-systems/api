@@ -25,5 +25,9 @@
         <field name="users"
                eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
     </record>
+    <!-- Inherit ApiAdmin rights to Administration/Settings group -->
+    <record id="base.group_system" model="res.groups">
+       <field name="implied_ids" eval="[Command.link(ref('kw_api.group_kw_api_admin'))]"/>
+    </record>
 
 </odoo>

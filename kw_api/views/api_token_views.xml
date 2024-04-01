@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
+
     <record id="kw_api_kw_api_token_search" model="ir.ui.view">
         <field name="name">kw.api.token.search (kw_api)</field>
         <field name="model">kw.api.token</field>
@@ -57,5 +58,6 @@
     <menuitem id="kw_api_kw_api_token_menu"
               action="kw_api_kw_api_token_act_window"
               parent="kw_api_main_menu"
-              name="API token" sequence="500"/>
+              name="API token"
+              sequence="500"/>
 </odoo>
