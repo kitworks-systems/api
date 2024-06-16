@@ -285,9 +285,17 @@ class CustomEndpoint(models.Model):
                 continue
             s_field = searchable_fields.filtered(
                 lambda x: x.outbound_name == k[0])
+            s_field_name = s_field[0].name
+            if s_field.model_field_id.ttype in ['many2one', 'many2many', ]:
+                if len(k) > 2:
+                    s_field_name = f'{s_field[0].name}.{k[1]}'
+                else:
+                    try:
+                        v = int(v)
+                    except Exception as e:
+                        _logger.debug(e)
             if s_field.model_field_id.ttype in [
-                    'integer', 'many2one', 'many2many', 'many2one_reference',
-                    'monetary', ]:
+                    'integer', 'many2one_reference', 'monetary', ]:
                 try:
                     v = int(v)
                 except Exception as e:
@@ -301,36 +309,36 @@ class CustomEndpoint(models.Model):
 
             if len(k) > 1:
                 if k[-1] == 'eq':
-                    domain.append((s_field[0].name, '=', v))
+                    domain.append((s_field_name, '=', v))
                 elif k[-1] == 'not_eq':
-                    domain.append((s_field[0].name, '!=', v))
+                    domain.append((s_field_name, '!=', v))
                 elif k[-1] == 'empty':
-                    domain.append((s_field[0].name, 'in', ['', False]))
+                    domain.append((s_field_name, 'in', ['', False]))
                 elif k[-1] == 'not_empty':
-                    domain.append((s_field[0].name, 'not in', ['', False]))
+                    domain.append((s_field_name, 'not in', ['', False]))
                 elif k[-1] == 'gt':
-                    domain.append((s_field[0].name, '>', v))
+                    domain.append((s_field_name, '>', v))
                 elif k[-1] == 'gte':
-                    domain.append((s_field[0].name, '>=', v))
+                    domain.append((s_field_name, '>=', v))
                 elif k[-1] == 'lt':
-                    domain.append((s_field[0].name, '<', v))
+                    domain.append((s_field_name, '<', v))
                 elif k[-1] == 'lte':
-                    domain.append((s_field[0].name, '<=', v))
+                    domain.append((s_field_name, '<=', v))
                 elif k[-1] == 'like':
-                    domain.append((s_field[0].name, 'like', v))
+                    domain.append((s_field_name, 'like', v))
                 elif k[-1] == 'ilike':
-                    domain.append((s_field[0].name, 'ilike', v))
+                    domain.append((s_field_name, 'ilike', v))
                 elif k[-1] == 'not_like':
-                    domain.append((s_field[0].name, 'not like', v))
+                    domain.append((s_field_name, 'not like', v))
                 elif k[-1] == 'not_ilike':
-                    domain.append((s_field[0].name, 'not ilike', v))
+                    domain.append((s_field_name, 'not ilike', v))
                 continue
             if s_field.model_field_id.ttype in \
                     ['char', 'selection', 'text', 'html']:
-                domain.append((s_field[0].name, 'ilike', v))
+                domain.append((s_field_name, 'ilike', v))
             else:
                 # ['float', 'integer', 'boolean']
-                domain.append((s_field[0].name, '=', v))
+                domain.append((s_field_name, '=', v))
         return domain
 
     def change(self, kw_api, obj_id=False, **kw):
