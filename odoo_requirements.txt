@@ -1,1 +1,1 @@
--r git@gitlab.crnd.pro:kitworks-opensource/base-addons.git --module kw_mixin
+-r git@gitlab.crnd.pro:kitworks/kitworks-opensource/base-addons.git --module kw_mixin

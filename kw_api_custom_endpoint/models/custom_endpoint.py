@@ -3,6 +3,7 @@ import logging
 import math
 
 import psycopg2
+from html2text import html2text
 
 from odoo import models, fields, api, _, SUPERUSER_ID
 from odoo.exceptions import UserError
@@ -275,7 +276,7 @@ class CustomEndpoint(models.Model):
         kw_api.paginate = False
         return self.data_response(kw_api, obj_id)
 
-    # pylint: disable=too-many-branches
+    # pylint: disable=too-many-branches,too-many-statements
     def get_requested_domain(self, kw_api, **kw):
         domain = []
         searchable_fields = self.field_ids.filtered(lambda x: x.is_searchable)
@@ -488,5 +489,6 @@ class CustomEndpointField(models.Model):
                     'float_compare': fields.Float.compare,
                     'round': fields.Float.round,
                     'is_zero': fields.Float.is_zero,
+                    'html2text': html2text,
                 })}
         return {api_name: False}
