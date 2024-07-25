@@ -59,14 +59,18 @@ class Token(models.Model):
         obj = self.search([('refresh_token', '=', refresh_token)], limit=1)
         if not obj:
             raise KwApiError('auth_error', _('Wrong token'))
+        if obj.is_refresh_token_expired:
+            raise KwApiError(
+                'auth_error', _('No token were given or given wrong one'),
+                'refresh_token_expired')
         obj.update_token(both=True)
         return obj
 
     def update_token(self, both=False):
         expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_token_expire_hours'))
+        ).get_param('kw_api.kw_api_token_expire_hours', 24))
         refresh_expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_refresh_token_expire_hours'))
+        ).get_param('kw_api.kw_api_refresh_token_expire_hours', 720))
         for obj in self:
             data = {
                 'name': self.generate_token_string(),
