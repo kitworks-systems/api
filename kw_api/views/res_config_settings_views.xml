@@ -59,7 +59,7 @@
                                                for="kw_api_text_log_limit"/>
                                         <field name="kw_api_text_log_limit"/>
                                     </div>
-                                    <div class="row mt-5">
+                                    <block title="API" name="default_api_setting_container">
                                         <div class="col-lg-6">
                                             <setting id="kw_api_ensure_ascii_setting">
                                                 <field name="kw_api_ensure_ascii"/>
@@ -85,7 +85,7 @@
                                                 <field name="kw_api_is_log_enabled"/>
                                             </setting>
                                         </div>
-                                    </div>
+                                    </block>
                                 </div>
                             </div>
                         </div>
