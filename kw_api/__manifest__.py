@@ -1,8 +1,8 @@
 {
     'name': 'Kitworks API',
-    'version': '17.0.1.2.4',
+    'version': '17.0.1.3.0',
     'license': 'LGPL-3',
-    'category': 'Extra Tools',
+    'category': 'KW API',
 
     'author': 'Kitworks Systems',
     'website': 'https://kitworks.systems/',
@@ -13,7 +13,9 @@
     ],
 
     'depends': [
-        'kw_mixin', 'mail',
+        'base',
+        'mail',
+        'kw_mixin',
     ],
 
     'data': [

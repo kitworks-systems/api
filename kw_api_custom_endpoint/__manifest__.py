@@ -1,6 +1,6 @@
 {
     'name': 'Custom API controller',
-    'version': '17.0.1.4.11',
+    'version': '17.0.1.7.0',
     'license': 'LGPL-3',
     'category': 'Extra Tools',
 
@@ -15,6 +15,10 @@
     'depends': [
         'kw_api',
     ],
+
+    'external_dependencies': {
+        'python': ['html2text', ],
+    },
 
     'data': [
         'security/ir.model.access.csv',
