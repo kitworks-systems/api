@@ -156,7 +156,7 @@ class ApiAlien(models.AbstractModel):
         res = []
         for line in data:
             if 'id' in line.keys():
-                res.append((1, line['id'], line))
+                res.append((4, line['id'], ))
             else:
                 res.append((0, 0, line))
         return res
