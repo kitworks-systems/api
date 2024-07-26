@@ -46,6 +46,16 @@ class CustomEndpointController(http.Controller):
                     code=403, error='403: Wrong API key', data={'error': {
                         'code': '403', 'message': '403: Wrong API key'}}, )
 
+        if endpoint.is_token_required:
+            if not kw_api.token:
+                return KwApi().response(
+                    code=403, error='403: Missed true token', data={'error': {
+                        'code': '403', 'message': '403: Missed true token'}}, )
+            if kw_api.token and kw_api.token.is_expired:
+                return KwApi().response(
+                    code=403, error='403: Token is expired', data={'error': {
+                        'code': '403', 'message': '403: Token is expired'}}, )
+
         if request.httprequest.method == 'POST':
             if obj_id and not endpoint.is_update_enabled:
                 return KwApi().response(
@@ -86,15 +96,4 @@ class CustomEndpointController(http.Controller):
         if request.httprequest.args.get('update_date'):
             kw['update_date'] = request.httprequest.args.get('update_date')
 
-        if endpoint.is_token_required:
-            if request.env.user.id != 4:
-                return endpoint.response(
-                    kw_api=kw_api,
-                    obj_id=obj_id,
-                    user=request.env.user,
-                    **kw
-                )
-            return KwApi().response(
-                code=403, error='403: Missed true token', data={'error': {
-                    'code': '403', 'message': '403: Missed true token'}}, )
         return endpoint.response(kw_api=kw_api, obj_id=obj_id, **kw)
