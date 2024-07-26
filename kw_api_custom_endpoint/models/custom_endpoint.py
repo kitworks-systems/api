@@ -370,6 +370,10 @@ class CustomEndpoint(models.Model):
             return kw_api.response(
                 code=400, error=e, data={'error': {
                     'code': '400', 'message': e}}, )
+        except Exception as e:
+            return kw_api.response(
+                code=400, error=e, data={'error': {
+                    'code': '400', 'message': e}}, )
         kw_api.paginate = False
         return self.data_response(kw_api, obj_id)
 
