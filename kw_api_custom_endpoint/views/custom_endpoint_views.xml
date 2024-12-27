@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="0">
-    <record id="kw_api_custom_endpoint_tree" model="ir.ui.view">
-        <field name="name">kw.api.custom.endpoint.tree (kw_api_custom_endpoint)</field>
+    <record id="kw_api_custom_endpoint_list" model="ir.ui.view">
+        <field name="name">kw.api.custom.endpoint.list (kw_api_custom_endpoint)</field>
         <field name="model">kw.api.custom.endpoint</field>
         <field name="arch" type="xml">
-            <tree>
+            <list>
                 <field name="name"/>
                 <field name="model_id" optional="hide"/>
                 <field name="model_model" optional="show"/>
                 <field name="api_name" optional="show"/>
                 <field name="url" optional="show"/>
-            </tree></field>
+            </list></field>
     </record>
     <record id="kw_api_custom_endpoint_form" model="ir.ui.view">
         <field name="name">kw.api.custom.endpoint.form (kw_api_custom_endpoint)</field>
@@ -49,7 +49,7 @@
                     </group>
                     <notebook>
                         <page invisible="kind != 'fields'" string="Fields">
-                            <field name="field_ids"><tree>
+                            <field name="field_ids"><list>
                                     <field name="kind"/>
                                     <field name="model_field_id"/>
                                     <field name="outbound_name"/>
@@ -64,7 +64,7 @@
                                     <field invisible="1" name="relation"/>
                                     <field name="relation_display"/>
                                     <field name="data_endpoint_id"/>
-                                </tree></field>
+                                </list></field>
                         </page>
                         <page invisible="kind != 'function'" string="Function">
                             <field name="response_function"/>
@@ -115,7 +115,7 @@
     <record id="kw_api_custom_endpoint_act_window" model="ir.actions.act_window">
         <field name="name">Custom Endpoint</field>
         <field name="res_model">kw.api.custom.endpoint</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
     </record>
     <menuitem action="kw_api_custom_endpoint_act_window" id="kw_api_custom_endpoint_menu" name="Custom Endpoint" parent="kw_api.kw_api_main_menu" sequence="200"/>
     <record id="kw_api_custom_endpoint_field_form" model="ir.ui.view">

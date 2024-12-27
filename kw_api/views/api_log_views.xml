@@ -39,11 +39,11 @@
         </field>
     </record>
 
-    <record id="kw_api_log_kw_api_log_tree" model="ir.ui.view">
-        <field name="name">kw.api.log.tree (kw_api_log)</field>
+    <record id="kw_api_log_kw_api_log_list" model="ir.ui.view">
+        <field name="name">kw.api.log.list (kw_api_log)</field>
         <field name="model">kw.api.log</field>
         <field name="arch" type="xml">
-            <tree create="false" limit="50">
+            <list create="false" limit="50">
                 <field name="name" optional="show"/>
                 <field name="create_date" optional="show"/>
                 <field name="error" optional="hide"/>
@@ -51,14 +51,14 @@
                 <field name="method" optional="show"/>
                 <field name="code" optional="show"/>
                 <field name="login" optional="show"/>
-            </tree>
+            </list>
         </field>
     </record>
 
     <record id="kw_api_log_kw_api_log_act_window" model="ir.actions.act_window">
         <field name="name">API LOG</field>
         <field name="res_model">kw.api.log</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
     </record>
 
     <menuitem id="kw_api_log_kw_api_log_menu"

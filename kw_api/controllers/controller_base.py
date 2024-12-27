@@ -10,7 +10,7 @@ from odoo import fields, _, http
 from odoo.addons.kw_mixin.models.datetime_extract import (
     mining_date, mining_datetime, )
 from odoo.http import request, Response, Dispatcher
-from odoo.tools import date_utils
+from odoo.tools import json as json_tools
 
 _logger = logging.getLogger(__name__)
 
@@ -178,7 +178,7 @@ class KwApi:
         ).get_param(key='kw_api.kw_api_user_result_wrapper'))
         if user_result_wrapper:
             data = {'result': data}
-        body = json.dumps(data, default=date_utils.json_default,
+        body = json.dumps(data, default=json_tools.json_default,
                           ensure_ascii=ensure_ascii)
         body = str.encode(body)
         buf = wrap_file(http.request.httprequest.environ, BytesIO(body))

@@ -98,7 +98,7 @@ class CustomEndpoint(models.Model):
             'name': 'Logs',
             'res_model': 'kw.api.log',
             'domain': [('name', '=', self.url)],
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current',
         }
 

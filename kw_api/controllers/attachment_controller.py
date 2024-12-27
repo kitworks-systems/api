@@ -2,8 +2,7 @@ import base64
 import logging
 
 from odoo import http
-from odoo.addons.http_routing.models.ir_http import slugify_one
-from odoo.addons.web.controllers.main import Binary
+from odoo.addons.web.controllers.binary import Binary
 from odoo.http import request
 
 from .controller_base import kw_api_wrapper, KwApiError
@@ -42,7 +41,8 @@ class AttachmentController(http.Controller):
             filename_field='name',
             access_token=attachment.generate_access_token()[0])
         res.headers['Content-Disposition'] = \
-            'attachment; %s' % slugify_one(attachment.name)
+            'attachment; %s' % request.env['ir.http'].sudo()._slugify_one(
+                attachment.name)
         return res
 
     @http.route(route='/kw_api/attachment', methods=['POST'],
