@@ -3,6 +3,7 @@ import logging
 import math
 
 import psycopg2
+from psycopg2.errors import ForeignKeyViolation
 from html2text import html2text
 
 from odoo import models, fields, api, _, SUPERUSER_ID
@@ -383,10 +384,23 @@ class CustomEndpoint(models.Model):
             obj_id = m.search(
                 [(self.model_id_field, '=', obj_id)], limit=1)
             obj_id.unlink()
+        except ForeignKeyViolation as e:
+            # NOTE: Rollback here is neccessary to avoid transaction lock after
+            # SQL constraint failed.
+            self._cr.rollback()
+            return kw_api.response(code=400, error=e, data={
+                'error': {
+                    'code': '400',
+                    'message': 'ID is used from another model.',
+                }
+            })
         except Exception as e:
-            return kw_api.response(
-                code=400, error=e, data={'error': {
-                    'code': '400', 'message': 'Wrong ID'}}, )
+            return kw_api.response(code=400, error=e, data={
+                'error': {
+                    'code': '400',
+                    'message': 'Wrong ID',
+                }
+            })
         return kw_api.response(
             data={'message': f'Object {obj_id} was deleted'})
 
