@@ -33,6 +33,7 @@
                     <field name="method"/>
                     <field name="code"/>
                     <field name="login"/>
+                    <field name="log_process_time"/>
                 </group>
             </form>
         </field>
