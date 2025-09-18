@@ -39,6 +39,22 @@ class ApiLog(models.Model):
 
     login = fields.Char()
 
+    log_process_time = fields.Integer(
+        compute='_compute_log_process_time',
+        store=True, readonly=True,
+        help='Displays processing time in seconds', )
+    process_time = fields.Datetime(
+        readonly=True, )
+
+    @api.depends('process_time', 'create_date')
+    def _compute_log_process_time(self):
+        for obj in self:
+            if obj.process_time and obj.create_date:
+                delta = obj.process_time - obj.create_date
+                obj.log_process_time = int(delta.total_seconds())
+            else:
+                obj.log_process_time = 0
+
     @staticmethod
     def try_convert2formatted_json(val):
         try:
@@ -101,3 +117,6 @@ class ApiLog(models.Model):
             days=(delete_days_global_config or 1)
         )
         self.sudo().search([('create_date', '<', del_date_global)]).unlink()
+
+    def mark_processed(self):
+        self.write({'process_time': fields.Datetime.now()})
