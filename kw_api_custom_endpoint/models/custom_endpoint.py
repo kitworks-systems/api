@@ -350,8 +350,9 @@ class CustomEndpoint(models.Model):
         try:
             kw_api.data = json.loads(request.httprequest.data.decode('utf-8'))
         except Exception as e:
-            kw_api.data = {}
-            _logger.debug(e)
+            return kw_api.response(
+                code=400, error=e, data={'error': {
+                    'code': '400', 'message': e}}, )
         # run function
         if self.kind == 'function':
             return self.response(kw_api, obj_id, **kw)
@@ -371,12 +372,13 @@ class CustomEndpoint(models.Model):
             return kw_api.response(
                 code=400, error=e, data={'error': {
                     'code': '400', 'message': e}}, )
-        # Catch all unexpected exceptions by global Exception
         except Exception as e:
-            self._cr.rollback()
+            # Add global Exception catch without rollback()
             return kw_api.response(
-                code=400, error=e, data={'error': {
-                    'code': '400', 'message': e}}, )
+                code=400, error=e, data={
+                    'error': {'code': '400', 'message': e}
+                },
+            )
         kw_api.paginate = False
         return self.data_response(kw_api, obj_id)
 
