@@ -1,0 +1,1 @@
+- Added transaction in mark_processed method .

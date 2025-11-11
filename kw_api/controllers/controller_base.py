@@ -400,11 +400,7 @@ def kw_api_wrapper(token=True, api_key=False, paginate=False, get_json=True,
                     return kw_api.err_response(
                         'request_error', 'JSON is invalid', e)
             try:
-                result = func(kw_api=kw_api, *args, **kwargs)
-                if kw_api.log:
-                    kw_api.log.sudo().mark_processed()
-
-                return result
+                return func(kw_api=kw_api, *args, **kwargs)
             except IntegrityError as e:
                 # can't use the usual `http.request.env.cr` style,
                 # because `env` queries db and everything explodes
@@ -414,6 +410,9 @@ def kw_api_wrapper(token=True, api_key=False, paginate=False, get_json=True,
                 _logger.warning(e)
                 # raise e  # uncomment for local debug
                 return kw_api.err_response_kw_error(e)
+            finally:
+                if kw_api.log:
+                    kw_api.log.sudo().mark_processed()
 
         wrapper.original_func = func
         return wrapper
