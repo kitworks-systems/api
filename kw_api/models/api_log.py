@@ -10,6 +10,7 @@ _logger = logging.getLogger(__name__)
 
 class ApiLog(models.Model):
     _name = 'kw.api.log'
+    _inherit = ['generic.mixin.transaction.utils',]
     _description = 'API log'
     _order = 'create_date DESC'
 
@@ -119,4 +120,5 @@ class ApiLog(models.Model):
         self.sudo().search([('create_date', '<', del_date_global)]).unlink()
 
     def mark_processed(self):
-        self.write({'process_time': fields.Datetime.now()})
+        with self._in_new_transaction() as nself:
+            nself.write({'process_time': fields.Datetime.now()})
