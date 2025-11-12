@@ -349,9 +349,10 @@ class CustomEndpoint(models.Model):
         m = self.env[self.model_id.model].sudo()
         try:
             kw_api.data = json.loads(request.httprequest.data.decode('utf-8'))
-        except Exception as e:
-            kw_api.data = {}
-            _logger.debug(e)
+        except json.JSONDecodeError as e:
+            return kw_api.response(
+                code=400, error=e, data={'error': {
+                    'code': '400', 'message': e}}, )
         # run function
         if self.kind == 'function':
             return self.response(kw_api, obj_id, **kw)
