@@ -410,7 +410,9 @@ def kw_api_wrapper(token=True, api_key=False, paginate=False, get_json=True,
                 _logger.warning(e)
                 # raise e  # uncomment for local debug
                 return kw_api.err_response_kw_error(e)
-
+            finally:
+                if kw_api.log:
+                    kw_api.log.sudo().mark_processed()
         wrapper.original_func = func
         return wrapper
 
@@ -436,10 +438,16 @@ class KwApiDispatcher(Dispatcher):
 
     def dispatch(self, endpoint, args):
         self.request.params = dict(request.httprequest.args)
-        jsonrequest = json.loads(
-            self.request.httprequest.get_data(as_text=True) or '{}')
-        self.request.params.update(dict(jsonrequest.get('params', {}), **args))
 
+        raw_body = self.request.httprequest.get_data(as_text=True) or ''
+        try:
+            jsonrequest = json.loads(raw_body or '{}')
+        except Exception:
+            jsonrequest = {}
+
+        self.request.params.update(
+            dict(jsonrequest.get('params', {}), **args)
+        )
         return endpoint(**self.request.params)
 
     def handle_error(self, exc):
