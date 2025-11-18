@@ -410,7 +410,9 @@ def kw_api_wrapper(token=True, api_key=False, paginate=False, get_json=True,
                 _logger.warning(e)
                 # raise e  # uncomment for local debug
                 return kw_api.err_response_kw_error(e)
-
+            finally:
+                if kw_api.log:
+                    kw_api.log.sudo().mark_processed()
         wrapper.original_func = func
         return wrapper
 
