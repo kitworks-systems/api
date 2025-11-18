@@ -1,6 +1,6 @@
 {
     'name': 'Kitworks API',
-    'version': '18.0.1.3.0',
+    'version': '18.0.1.4.0',
     'license': 'LGPL-3',
     'category': 'KW API',
 
@@ -16,6 +16,7 @@
         'base',
         'mail',
         'kw_mixin',
+        'generic_mixin',
     ],
 
     'data': [
