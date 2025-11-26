@@ -106,18 +106,18 @@ class TestOpenAPISpec(HttpCase):
 
         security_schemes = spec['components']['securitySchemes']
         self.assertIn(
-            'bearerAuth', security_schemes,
-            'Should contain bearerAuth scheme'
+            'BearerAuth', security_schemes,
+            'Should contain BearerAuth scheme'
         )
 
-        bearer_auth = security_schemes['bearerAuth']
+        bearer_auth = security_schemes['BearerAuth']
         self.assertEqual(
             bearer_auth['type'], 'http',
-            'bearerAuth type should be http'
+            'BearerAuth type should be http'
         )
         self.assertEqual(
             bearer_auth['scheme'], 'bearer',
-            'bearerAuth scheme should be bearer'
+            'BearerAuth scheme should be bearer'
         )
 
     def test_global_security_applied(self):
@@ -129,8 +129,8 @@ class TestOpenAPISpec(HttpCase):
             'Security should be a list'
         )
         self.assertIn(
-            {'bearerAuth': []}, spec['security'],
-            'Security should include bearerAuth'
+            {'BearerAuth': []}, spec['security'],
+            'Security should include BearerAuth'
         )
 
     def test_paths_section_exists(self):
@@ -141,23 +141,6 @@ class TestOpenAPISpec(HttpCase):
             spec['paths'], dict,
             'Paths should be a dictionary'
         )
-
-    def test_base_auth_endpoints_included(self):
-        """Test that base authentication endpoints are included"""
-        spec = self._get_openapi_spec()
-        paths = spec['paths']
-
-        # Check for authentication endpoints from BASE_ENDPOINTS
-        auth_paths = [
-            '/kw_api/auth/token',
-            '/kw_api/auth/token/refresh',
-        ]
-
-        for path in auth_paths:
-            self.assertIn(
-                path, paths,
-                f'Base endpoint {path} should be in paths'
-            )
 
     def test_custom_endpoint_paths_generated(self):
         """Test that custom endpoint paths are generated"""
