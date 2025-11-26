@@ -43,8 +43,7 @@ class AuthController(http.Controller):
         return kw_api.data_response(token.kw_api_get_record_value())
 
     @kw_api_route(route='/kw_api/auth/token', methods=['DELETE'], )
-    @kw_api_wrapper(token=False, paginate=False, get_json=True, )
+    @kw_api_wrapper(token=True, paginate=False, get_json=True, )
     def kw_api_auth_token_delete(self, kw_api, **kw):
         kw_api.token.unlink()
-        return kw_api.ok_response(
-            message=_('Token has been successfully deleted'))
+        return kw_api.ok_response(msg=_('Token has been successfully deleted'))
