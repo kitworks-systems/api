@@ -1,6 +1,6 @@
 {
     'name': 'Custom API Swagger UI',
-    'version': '15.0.0.0.1',
+    'version': '15.0.0.0.2',
     'license': 'LGPL-3',
     'category': 'Extra Tools',
 
