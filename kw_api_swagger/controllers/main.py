@@ -38,13 +38,15 @@ class SwaggerController(CustomEndpointController):
             "servers": [{"url": f"{base_url}"}],
             "components": {
                 "securitySchemes": {
-                    "bearerAuth": {
+                    "BearerAuth": {
                         "type": "http",
                         "scheme": "bearer",
+                        "description": "Bearer token authentication. "
+                        "Use any active <kw.api.key> or <kw.api.token>"
                     }
                 }
             },
-            "security": [{"bearerAuth": []}],
+            "security": [{"BearerAuth": []}],
             "paths": paths
         }
         return http.request.make_response(
@@ -184,16 +186,12 @@ class SwaggerController(CustomEndpointController):
                         '{API_ID_FIELD}', endpoint_id.model_id_field)
 
                     parameters = [
-                        {'name': 'api_key', 'in': 'header', 'type': 'string',
-                         'required': 'true'}
-                        if endpoint_id.is_api_key_required else None,
-                        {'name': 'access_token',
-                         'description': 'Bearer {Token}', 'in': 'header',
-                         "schema": {"type": "string", "default": "Bearer "},
-                         'required': 'true'}
-                        if endpoint_id.is_token_required else None,
-                        {'name': endpoint_id.model_id_field, 'in': 'path',
-                         "schema": {"type": "string"}, 'required': 'true'}
+                        {
+                            'name': endpoint_id.model_id_field,
+                            'in': 'path',
+                            "schema": {"type": "string"},
+                            'required': 'true'
+                        }
                         if endpoint_attr.get('is_need_api_field') else None
                     ]
                     parameters = [param for param in parameters if
@@ -217,8 +215,7 @@ class SwaggerController(CustomEndpointController):
                         endpoint_attr.get('api_method'): {
                             'description': endpoint_id.description,
                             'parameters': parameters,
-                            'security': [{'ApiKeyAuth': []},
-                                         {'ApiTokenAuth': []}],
+                            'security': [{'BearerAuth': []}],
                             "requestBody": {
                                 "required": endpoint_attr.get(
                                     'is_required_body'),
