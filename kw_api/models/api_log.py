@@ -120,5 +120,4 @@ class ApiLog(models.Model):
         self.sudo().search([('create_date', '<', del_date_global)]).unlink()
 
     def mark_processed(self):
-        with self._in_new_transaction() as nself:
-            nself.write({'process_time': fields.Datetime.now()})
+        self.write({'process_time': fields.Datetime.now()})
