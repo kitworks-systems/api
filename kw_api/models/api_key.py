@@ -1,7 +1,7 @@
 import logging
 import secrets
 
-from odoo import models, fields, api, _
+from odoo import models, fields, api
 from odoo.http import request
 
 _logger = logging.getLogger(__name__)
@@ -35,8 +35,10 @@ class ApiKey(models.Model):
         readonly=True, )
     description = fields.Text()
 
-    _sql_constraints = [
-        ('api_key_uniq', 'UNIQUE(api_key)', _('API-key must be unique'))]
+    _api_key_uniq = models.Constraint(
+        'UNIQUE(api_key)',
+        'API-key must be unique',
+    )
 
     @api.model
     def create(self, vals):

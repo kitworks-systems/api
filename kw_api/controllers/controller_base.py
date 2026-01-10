@@ -132,7 +132,7 @@ class KwApi:
                         if lang and lang_update and \
                                 self.token.user_id.lang != lang.code:
                             self.token.user_id.lang = lang.code
-                        request.env.user = self.token.user_id
+                        request.update_env(user=self.token.user_id)
             except Exception as e:
                 _logger.warning(e)
 
@@ -142,7 +142,7 @@ class KwApi:
                 setattr(self, k, v)
             if self.api_key and self.log:
                 self.log.login = self.api_key.name
-        request.env.context = context
+        request.update_env(context=context)
 
     @staticmethod
     def options_response(**kw):

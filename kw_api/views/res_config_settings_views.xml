@@ -101,7 +101,7 @@
         <field name="res_model">res.config.settings</field>
         <field name="view_id" ref="kws_api_res_config_settings_form"/>
         <field name="view_mode">form</field>
-        <field name="target">inline</field>
+        <field name="target">current</field>
         <field name="context">{'module' : 'kw_api', }</field>
     </record>
 

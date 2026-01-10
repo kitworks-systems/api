@@ -30,10 +30,14 @@ class Token(models.Model):
     is_refresh_token_expired = fields.Boolean(
         compute='_compute_is_expired', )
 
-    _sql_constraints = [
-        ('name_uniq', 'UNIQUE(name)', _('Token must be unique')),
-        ('refresh_token_uniq', 'UNIQUE(refresh_token)',
-         _('Refresh token must be unique')), ]
+    _name_uniq = models.Constraint(
+        'UNIQUE(name)',
+        'Token must be unique',
+    )
+    _refresh_token_uniq = models.Constraint(
+        'UNIQUE(refresh_token)',
+        'Refresh token must be unique',
+    )
 
     def _compute_is_expired(self):
         for obj in self:
