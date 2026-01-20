@@ -1,6 +1,6 @@
 {
     'name': 'Kitworks API',
-    'version': '14.0.1.4.2',
+    'version': '14.0.1.4.3',
     'license': 'LGPL-3',
     'category': 'Extra Tools',
 
