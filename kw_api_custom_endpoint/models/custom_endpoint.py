@@ -474,8 +474,7 @@ class CustomEndpointField(models.Model):
 
     def api_get_field_value(self, rec, **kw):
         self.ensure_one()
-        api_name = self.display_name
-        # api_name = self.outbound_name # translated field name
+        api_name = self.outbound_name
         if self.endpoint_id.force_response_tz:
             tz = self.endpoint_id.force_response_tz
         elif kw.get('tz'):
