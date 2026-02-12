@@ -1,0 +1,3 @@
+-r git@gitlab.crnd.pro:kitworks/kitworks-opensource/base-addons.git --module kw_mixin
+--github crnd-inc/generic-addons --module generic_mixin
+

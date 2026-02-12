@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+
+    <menuitem id="kw_api_main_menu"
+              parent="base.menu_administration"
+              groups="base.group_no_one"
+              name="API"
+              sequence="99"/>
+
+</odoo>
