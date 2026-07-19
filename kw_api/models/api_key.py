@@ -40,10 +40,11 @@ class ApiKey(models.Model):
         'API-key must be unique',
     )
 
-    @api.model
-    def create(self, vals):
-        vals['api_key'] = secrets.token_urlsafe(120)
-        return super(ApiKey, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            vals['api_key'] = secrets.token_urlsafe(120)
+        return super().create(vals_list)
 
     def update_api_key(self):
         self.ensure_one()
