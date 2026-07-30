@@ -121,45 +121,62 @@ class ApiAlien(models.AbstractModel):
                 rec.with_context(lang=lang.code), field_name)
         return res
 
-    def api_search(self, model_name, **kw):
-        model = self.env[model_name].with_user(kw.get('user', SUPERUSER_ID))
-        if hasattr(model, 'kw_api_search'):
-            return model.kw_api_search(**kw)
-        domain = kw.get('domain', [])
+    def _api_build_domain(self, **kw):
+        domain = kw.get('domain') or []
         if isinstance(domain, str):
             try:
                 domain = safe_eval(domain)
             except Exception as e:
                 _logger.debug(e)
                 domain = []
-        if kw.get('update_date'):
-            update_date = kw.get('update_date')
+        domain = list(domain)
+        update_date = kw.get('update_date')
+        if update_date:
             update_date = self.kw_mining_datetime(update_date, silent='True')
-            domain.append(('write_date', '>', update_date))
-        return model.search(domain)
+            domain = domain + [('write_date', '>', update_date)]
+        return domain
 
-    def prepare_inbound_x2many_data(self, model_name, data, **kw):
-        m = self.env[model_name].sudo()
-        if hasattr(m, 'prepare_inbound_x2many_data'):
-            return m.prepare_inbound_x2many_data(data, **kw)
-        for x in data.keys():
-            if m._fields[x].type in ['many2many', 'one2many', ]:
-                data[x] = self.prepare_inbound_x2many_field(
-                    model_name, x, data[x], **kw)
-        return data
+    @staticmethod
+    def _api_search_order(model):
+        order = (model._order or '').strip()
+        if not order:
+            return 'id'
+        tokens = [chunk.strip().split()[0].lower()
+                  for chunk in order.split(',') if chunk.strip()]
+        if 'id' in tokens:
+            return order
+        return '%s, id' % order
 
-    def prepare_inbound_x2many_field(
-            self, model_name, field_name, data, **kw):
-        m = self.env[model_name].sudo()
-        if hasattr(m, 'prepare_inbound_x2many_field'):
-            return m.prepare_inbound_x2many_field(data, **kw)
-        res = []
-        for line in data:
-            if 'id' in line.keys():
-                res.append((1, line['id'], line))
-            else:
-                res.append((0, 0, line))
-        return res
+    def api_search(self, model_name, limit=None, offset=None, order=None,
+                   **kw):
+        model = self.env[model_name].with_user(kw.get('user', SUPERUSER_ID))
+        if hasattr(model, 'kw_api_search'):
+            return model.kw_api_search(
+                limit=limit, offset=offset, order=order, **kw)
+        domain = self._api_build_domain(**kw)
+        if order is None and (limit is not None or offset is not None):
+            order = self._api_search_order(model)
+        return model.search(domain, limit=limit, offset=offset, order=order)
+
+    def api_search_count(self, model_name, **kw):
+        """Mirror of api_search returning only the total match count.
+
+        Prefers a dedicated kw_api_search_count hook. Falls back to
+        len(kw_api_search(**kw)) for models that only implement the
+        legacy search hook, since that hook may not know how to count
+        without materializing its result (still O(N) for such models,
+        same as before pagination counting existed). Otherwise runs a
+        plain search_count on the shared domain built by
+        _api_build_domain, so the count always matches api_search's
+        domain exactly.
+        """
+        model = self.env[model_name].with_user(kw.get('user', SUPERUSER_ID))
+        if hasattr(model, 'kw_api_search_count'):
+            return model.kw_api_search_count(**kw)
+        if hasattr(model, 'kw_api_search'):
+            return len(model.kw_api_search(**kw))
+        domain = self._api_build_domain(**kw)
+        return model.search_count(domain)
 
 
 class ApiMixin(models.AbstractModel):

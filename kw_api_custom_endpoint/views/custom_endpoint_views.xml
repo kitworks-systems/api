@@ -17,6 +17,10 @@
         <field name="model">kw.api.custom.endpoint</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_export_json" type="object"
+                            string="Export JSON"/>
+                </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button class="oe_stat_button" icon="fa-sticky-note" invisible="logs_count == 0" name="action_view_logs" type="object">
@@ -32,6 +36,7 @@
                         </button>
                     </div>
                     <field name="url" widget="CopyClipboardChar"/>
+                    <field name="route_path"/>
                     <group>
                         <group>
                             <field name="kind" options="{'clickable': '1'}" widget="statusbar"/>
@@ -63,7 +68,12 @@
                                     <field invisible="1" name="model_id"/>
                                     <field invisible="1" name="relation"/>
                                     <field name="relation_display"/>
+                                    <field name="relation_display_field_id"
+                                           optional="hide"
+                                           invisible="relation_display != 'single_field'"/>
                                     <field name="data_endpoint_id"/>
+                                    <field name="inbound_relation_mode" optional="hide"/>
+                                    <field name="match_field" optional="hide"/>
                                 </list></field>
                         </page>
                         <page invisible="kind != 'function'" string="Function">
@@ -75,6 +85,7 @@
                                 <field name="is_token_required"/>
                                 <field name="is_api_key_required"/>
                                 <field name="is_json_required"/>
+                                <field name="type" string="Response format"/>
                                 <field name="force_response_tz"/>
                             </group>
                         </page>
@@ -89,14 +100,25 @@
                         </page>
                         <page string="Logging">
                             <group>
-                                <field name="logging_is_required"/>
-                                <field name="log_expire_days"/>
+                                <field name="is_log_enabled"/>
+                                <field name="log_retention_period"/>
+                                <field name="body_text_log_limit"/>
                             </group>
                         </page>
-                        <page string="Description">
+                        <page string="Security" groups="base.group_system">
                             <group>
-                                <field name="description"/>
+                                <field name="respect_acl"/>
+                                <field name="run_as_user_id"/>
                             </group>
+                        </page>
+                        <page string="Code" invisible="kind != 'code'"
+                              groups="base.group_system">
+                            <field name="code_snippet" widget="code"
+                                   options="{'mode': 'python'}"/>
+                        </page>
+                        <page string="Validation">
+                            <field name="request_schema"
+                                   placeholder='{"type": "object", "required": ["name"]}'/>
                         </page>
                     </notebook>
                 </sheet>
@@ -226,7 +248,11 @@ env['res.partner'].create({'name': partner_name})
                                 <field invisible="1" name="ttype"/>
                                 <field invisible="1" name="relation"/>
                                 <field name="relation_display"/>
+                                <field name="relation_display_field_id"
+                                       invisible="relation_display != 'single_field'"/>
                                 <field name="data_endpoint_id"/>
+                                <field name="inbound_relation_mode"/>
+                                <field name="match_field"/>
                             </group>
                         </page>
                     </notebook>

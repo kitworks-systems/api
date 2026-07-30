@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="kw_api_key_reveal_form" model="ir.ui.view">
+        <field name="name">kw.api.key.reveal.form (kw_api)</field>
+        <field name="model">kw.api.key.reveal</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="alert alert-warning" role="alert">
+                        Copy this key now. It is not stored anywhere and will
+                        not be shown again.
+                    </div>
+                    <field name="key_plain" widget="CopyClipboardChar" readonly="1"/>
+                </sheet>
+                <footer>
+                    <button string="Close" special="cancel" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

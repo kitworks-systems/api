@@ -1,0 +1,128 @@
+{
+    "info": {
+        "name": "Kitworks API (kw_api)",
+        "description": "REST API of the kw_api framework: token auth, custom endpoints, attachments. Set the base_url and endpoint variables, run Auth: get token first - the token and refresh token are stored automatically.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {"key": "base_url", "value": "http://localhost:8069"},
+        {"key": "login", "value": "admin"},
+        {"key": "password", "value": "admin"},
+        {"key": "endpoint", "value": "res.partner"},
+        {"key": "token", "value": ""},
+        {"key": "refresh_token", "value": ""}
+    ],
+    "item": [
+        {
+            "name": "Auth: get token",
+            "event": [{
+                "listen": "test",
+                "script": {"type": "text/javascript", "exec": [
+                    "const data = pm.response.json();",
+                    "pm.collectionVariables.set('token', data.name);",
+                    "pm.collectionVariables.set('refresh_token', data.refresh_token);"
+                ]}
+            }],
+            "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"login\": \"{{login}}\", \"password\": \"{{password}}\"}"},
+                "url": {"raw": "{{base_url}}/kw_api/auth/token", "host": ["{{base_url}}"], "path": ["kw_api", "auth", "token"]}
+            }
+        },
+        {
+            "name": "Auth: refresh token",
+            "event": [{
+                "listen": "test",
+                "script": {"type": "text/javascript", "exec": [
+                    "const data = pm.response.json();",
+                    "pm.collectionVariables.set('token', data.name);",
+                    "pm.collectionVariables.set('refresh_token', data.refresh_token);"
+                ]}
+            }],
+            "request": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {"mode": "raw", "raw": "{\"refreshToken\": \"{{refresh_token}}\"}"},
+                "url": {"raw": "{{base_url}}/kw_api/auth/token/refresh", "host": ["{{base_url}}"], "path": ["kw_api", "auth", "token", "refresh"]}
+            }
+        },
+        {
+            "name": "Auth: revoke token",
+            "request": {
+                "method": "DELETE",
+                "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+                "url": {"raw": "{{base_url}}/kw_api/auth/token", "host": ["{{base_url}}"], "path": ["kw_api", "auth", "token"]}
+            }
+        },
+        {
+            "name": "Custom endpoint: list",
+            "request": {
+                "method": "GET",
+                "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+                "url": {
+                    "raw": "{{base_url}}/kw_api/custom/{{endpoint}}?pageIndex=0&pageSize=10",
+                    "host": ["{{base_url}}"], "path": ["kw_api", "custom", "{{endpoint}}"],
+                    "query": [{"key": "pageIndex", "value": "0"}, {"key": "pageSize", "value": "10"}]
+                }
+            }
+        },
+        {
+            "name": "Custom endpoint: get by id",
+            "request": {
+                "method": "GET",
+                "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+                "url": {"raw": "{{base_url}}/kw_api/custom/{{endpoint}}/1", "host": ["{{base_url}}"], "path": ["kw_api", "custom", "{{endpoint}}", "1"]}
+            }
+        },
+        {
+            "name": "Custom endpoint: create",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {"key": "Authorization", "value": "Bearer {{token}}"},
+                    {"key": "Content-Type", "value": "application/json"}
+                ],
+                "body": {"mode": "raw", "raw": "{\"name\": \"New record\"}"},
+                "url": {"raw": "{{base_url}}/kw_api/custom/{{endpoint}}", "host": ["{{base_url}}"], "path": ["kw_api", "custom", "{{endpoint}}"]}
+            }
+        },
+        {
+            "name": "Custom endpoint: update",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {"key": "Authorization", "value": "Bearer {{token}}"},
+                    {"key": "Content-Type", "value": "application/json"}
+                ],
+                "body": {"mode": "raw", "raw": "{\"name\": \"Updated record\"}"},
+                "url": {"raw": "{{base_url}}/kw_api/custom/{{endpoint}}/1", "host": ["{{base_url}}"], "path": ["kw_api", "custom", "{{endpoint}}", "1"]}
+            }
+        },
+        {
+            "name": "Custom endpoint: delete",
+            "request": {
+                "method": "DELETE",
+                "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+                "url": {"raw": "{{base_url}}/kw_api/custom/{{endpoint}}/1", "host": ["{{base_url}}"], "path": ["kw_api", "custom", "{{endpoint}}", "1"]}
+            }
+        },
+        {
+            "name": "Attachment: upload",
+            "request": {
+                "method": "POST",
+                "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+                "body": {"mode": "formdata", "formdata": [{"key": "file", "type": "file", "src": []}]},
+                "url": {"raw": "{{base_url}}/kw_api/attachment", "host": ["{{base_url}}"], "path": ["kw_api", "attachment"]}
+            }
+        },
+        {
+            "name": "Attachment: get info",
+            "request": {
+                "method": "GET",
+                "header": [{"key": "Authorization", "value": "Bearer {{token}}"}],
+                "url": {"raw": "{{base_url}}/kw_api/attachment/1", "host": ["{{base_url}}"], "path": ["kw_api", "attachment", "1"]}
+            }
+        }
+    ]
+}
