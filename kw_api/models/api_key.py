@@ -1,8 +1,9 @@
 import logging
 import secrets
 
-from odoo import models, fields, api, _
-from odoo.http import request
+from odoo import models, fields, _
+
+from ..tools import credential_hash
 
 _logger = logging.getLogger(__name__)
 
@@ -29,53 +30,42 @@ class ApiKey(models.Model):
         required=True, )
     is_ip_required = fields.Boolean(
         default=True, )
+    rate_limit_per_minute = fields.Integer(
+        help='Maximum requests per minute for this key, 0 disables the '
+             'limit. Enforced only on endpoints with enabled logging.')
     allowed_ip_ids = fields.Many2many(
         comodel_name='kw.api.key.allowed.ips', )
     api_key = fields.Char(
+        string='API key (preview)',
         readonly=True, )
+    api_key_hash = fields.Char(
+        readonly=True, copy=False, index=True, )
     description = fields.Text()
 
     _sql_constraints = [
-        ('api_key_uniq', 'UNIQUE(api_key)', _('API-key must be unique'))]
+        ('api_key_hash_uniq', 'UNIQUE(api_key_hash)',
+         'API-key must be unique')]
 
-    @api.model
-    def create(self, vals):
-        vals['api_key'] = secrets.token_urlsafe(120)
-        return super(ApiKey, self).create(vals)
+    @staticmethod
+    def _key_preview(plain):
+        return '{}...{}'.format(plain[:4], plain[-4:])
 
-    def update_api_key(self):
+    def _generate_api_key(self):
         self.ensure_one()
-        self.api_key = secrets.token_urlsafe(120)
+        plain = secrets.token_urlsafe(120)
+        self.write({
+            'api_key_hash': credential_hash(plain),
+            'api_key': self._key_preview(plain), })
+        return plain
 
-    @api.model
-    def get_api_key(self):
-        res = {'api_key_string': False, 'api_key': False,
-               'allowed_api_key_ip': False, }
-        try:
-            res['api_key_string'] = \
-                request.httprequest.headers.get('api_key')
-            if not res['api_key_string']:
-                res['api_key_string'] = \
-                    request.httprequest.headers.get('Authorization')
-            if res['api_key_string']:
-                res['api_key_string'] = \
-                    res['api_key_string'].replace('Bearer', '').strip()
-            if res['api_key_string']:
-                res['api_key'] = self.search(
-                    [('api_key', '=', res['api_key_string'])], limit=1)
-                if res['api_key']:
-                    remote_addr = request.httprequest.environ[
-                        'REMOTE_ADDR']
-                    if not res['api_key'].is_ip_required:
-                        res['allowed_api_key_ip'] = remote_addr
-                    else:
-                        if remote_addr in \
-                                res['api_key'].allowed_ip_ids.mapped('ip'):
-                            res['allowed_api_key_ip'] = remote_addr
-                else:
-                    res['api_key_string'] = ''
-
-        except Exception as e:
-            _logger.warning(e)
-
-        return res
+    def action_generate_api_key(self):
+        self.ensure_one()
+        plain = self._generate_api_key()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('API key'),
+            'res_model': 'kw.api.key.reveal',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_key_plain': plain},
+        }

@@ -1,15 +1,15 @@
 image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:18.0-simple
 
 variables:
+    GIT_STRATEGY: clone
     SERIES_BRANCH: '18.0'
-
     ODOO_ADMIN_PASS: admin
     CI_JOB_TOKEN_GIT_HOST: 'gitlab.crnd.pro'
-
     PIP_CACHE_DIR: "${CI_PROJECT_DIR}/.hidden-pip-cache"
 
 .only-stable-branch: &only_stable_branch
     only:
+        - "18.0"
 
 .only-dev-branch: &only_dev_branch
     only:
@@ -61,7 +61,6 @@ stylelint:
     stage: static-test
     script:
         - odoo-helper lint style .
-    allow_failure: true
     <<: *only_dev_branch
     <<: *except_auto_commits
 
@@ -85,7 +84,6 @@ ensure-changelog:
     stage: static-test
     script:
         - odoo-helper ci ensure-changelog --format md . origin/$SERIES_BRANCH $CI_COMMIT_SHA
-    allow_failure: true
     <<: *only_dev_branch
     <<: *except_auto_commits
 
@@ -93,7 +91,6 @@ ensure-icons:
     stage: static-test
     script:
         - odoo-helper ci ensure-icons .
-    allow_failure: true
     <<: *only_dev_branch
     <<: *except_auto_commits
 
@@ -101,12 +98,14 @@ ensure-icons:
 tests:
     image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:18.0-ci
     stage: test
+    variables:
+        GIT_STRATEGY: clone
     <<: *pip_cache_definition
     before_script:
         - sudo apt-get update && sudo apt-get install -y libmagic1
         - odoo-helper link .
     script:
-        - odoo-helper --use-unbuffer test --coverage --coverage-report --coverage-skip-covered --coverage-fail-under 20 --create-test-db --dir .
+        - odoo-helper --use-unbuffer test --coverage --coverage-report --coverage-skip-covered --coverage-fail-under 30 --create-test-db --dir .
     <<: *except_auto_commits
     coverage: '/^TOTAL\s+\d+\s+\d+\s+(\d+\%)/'
     artifacts:
@@ -116,24 +115,11 @@ tests:
         paths:
         - /tmp/odoo_tests/
 
-test_installation_no_demo:
-    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:18.0-ci
-    stage: test
-    variables:
-        ODOO_DB_NAME: test-db-clean
-    <<: *pip_cache_definition
-    before_script:
-        - sudo apt-get update && sudo apt-get install -y libmagic1
-        - odoo-helper link .
-        - odoo-helper --use-unbuffer db create $ODOO_DB_NAME
-    script:
-        - odoo-helper addons install --db "$ODOO_DB_NAME" --dir-r . --show-log-on-error
-    <<: *except_auto_commits
-
 migration_tests:
     image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:18.0-ci
     stage: test
     variables:
+        GIT_STRATEGY: clone
         ODOO_DB_NAME: test-db
     <<: *pip_cache_definition
     before_script:
@@ -150,7 +136,7 @@ migration_tests:
         - odoo-helper --use-unbuffer addons update-list
         - odoo-helper --use-unbuffer addons update --db $ODOO_DB_NAME --dir .
     script:
-        - odoo-helper --use-unbuffer test --coverage --coverage-report --coverage-skip-covered --coverage-fail-under 20 --dir .
+        - odoo-helper --use-unbuffer test --coverage --coverage-report --coverage-skip-covered --coverage-fail-under 30 --dir .
     coverage: '/^TOTAL\s+\d+\s+\d+\s+(\d+\%)/'
     <<: *only_dev_branch
     <<: *except_auto_commits
@@ -162,61 +148,70 @@ migration_tests:
         paths:
         - /tmp/odoo_tests/
 
-
-#translation_rate_ua:
-#    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:18.0-ci
-#    stage: test
-#    <<: *pip_cache_definition
-#    before_script:
-#        - odoo-helper link .
-#    script:
-##        - odoo-helper --use-unbuffer tr rate --lang uk_UA --min-total-rate 94 --min-addon-rate 80 $(odoo-helper addons list .)
-#        - odoo-helper --use-unbuffer tr rate --lang uk_UA $(odoo-helper addons list .)
-#    coverage: '/^TOTAL\s+\|\s+\d+\s+\|\s+\d+\s+|\s+(\d+\.\d+)/'
-
-
-.deploy_review_definition: &deploy_review_definition
-    stage: deploy
+tests_odood:
+    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:18.0-ci
+    stage: test
     variables:
-        CI_REVIEW_INSTALL_APT_DEPS: "poppler-utils libmagic1"
+        GIT_STRATEGY: clone
+    <<: *pip_cache_definition
     before_script:
-        - ci-review-app init
+        - sudo apt-get update && sudo apt-get install -y libmagic1
+        - odood addons add --single-branch --odoo-requirements=odoo_requirements.txt
+        - odood addons link -r .
+        - google-chrome --version
+        - odood --version
     script:
-        - ci-review-app start
-    tags:
-        - review-apps
-        - deploy
-        - kitworks
+        - odood test -t --isw --error-report --coverage --coverage-report --coverage-skip-covered --dir-r . | tail -n 1000
+    <<: *except_auto_commits
+    coverage: '/^TOTAL\s+\d+\s+\d+\s+(\d+\%)/'
+    artifacts:
+        name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
+        when: on_failure
+        expire_in: 1 day
+        paths:
+        - /tmp/odoo_tests/
 
-deploy_review_dev:
-    <<: *deploy_review_definition
-    environment:
-        name: review/$SERIES_BRANCH/$CI_COMMIT_REF_NAME
-        url: http://$CI_ENVIRONMENT_SLUG-$CI_PROJECT_ID.test.preview.kitworks.systems
-        on_stop: stop_review_dev
-    <<: *only_dev_branch
-    when: manual
-
-deploy_review_stable:
-    <<: *deploy_review_definition
-    environment:
-        name: stable/$CI_COMMIT_REF_NAME
-        url: http://$CI_ENVIRONMENT_SLUG-$CI_PROJECT_ID.test.preview.kitworks.systems
-    <<: *only_stable_branch
-    when: manual
-
-stop_review_dev:
-    stage: deploy
-    environment:
-        name: review/$SERIES_BRANCH/$CI_COMMIT_REF_NAME
-        action: stop
+test_odood_installation_no_demo:
+    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:18.0-ci
+    stage: test
     variables:
-        GIT_STRATEGY: none
+        GIT_STRATEGY: clone
+        ODOO_DB_NAME: test-db-clean
+    <<: *pip_cache_definition
+    before_script:
+        - sudo apt-get update && sudo apt-get install -y libmagic1
+        - odood addons add --single-branch --odoo-requirements=odoo_requirements.txt
+        - odood addons link -r .
+        - odood db create $ODOO_DB_NAME
+
     script:
-        - ci-review-app stop
-    when: manual
-    tags:
-        - review-apps
-        - deploy
-        - kitworks
+        - odood addons install --db "$ODOO_DB_NAME" --dir-r .
+    <<: *except_auto_commits
+
+migration_tests_odood:
+    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:18.0-ci
+    stage: test
+    variables:
+        GIT_STRATEGY: clone
+        ODOO_DB_NAME: test-db
+    <<: *pip_cache_definition
+    before_script:
+        - sudo apt-get update && sudo apt-get install -y libmagic1
+        - odood addons add --single-branch --odoo-requirements=odoo_requirements.txt
+        - odood addons link -r .
+        - google-chrome --version
+        - odood --version
+    script:
+        - odood test -t --migration --isw --error-report --coverage --coverage-report --coverage-skip-covered --coverage-ignore-errors --dir-r . | tail -n 1000
+    coverage: '/^TOTAL\s+\d+\s+\d+\s+(\d+\%)/'
     <<: *only_dev_branch
+    <<: *except_auto_commits
+    # kw: migration_tests_odood stays soft, drop allow_failure once the CI image
+    # ships odood >= 0.5.2 (existing_only module filter), currently v0.5.1
+    allow_failure: true
+    artifacts:
+        name: "$CI_JOB_NAME-$CI_COMMIT_REF_NAME"
+        when: on_failure
+        expire_in: 1 day
+        paths:
+        - /tmp/odoo_tests/

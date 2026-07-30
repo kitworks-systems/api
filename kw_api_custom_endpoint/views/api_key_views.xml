@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="kw_api_kw_api_key_form" model="ir.ui.view">
+        <field name="name">kw.api.key.form (kw_api_custom_endpoint)</field>
+        <field name="model">kw.api.key</field>
+        <field name="inherit_id" ref="kw_api.kw_api_kw_api_key_form"/>
+        <field name="arch" type="xml">
+            <field name="is_ip_required" position="after">
+                <field name="custom_endpoint_ids" widget="many2many_tags"/>
+            </field>
+        </field>
+    </record>
+</odoo>

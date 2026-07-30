@@ -49,16 +49,6 @@
                                                for="kw_api_update_lang_param_name"/>
                                         <field name="kw_api_update_lang_param_name"/>
                                     </div>
-                                    <div class="row">
-                                        <label class="col-lg-5 o_light_label"
-                                               for="kw_api_log_storage_days"/>
-                                        <field name="kw_api_log_storage_days"/>
-                                    </div>
-                                    <div class="row">
-                                        <label class="col-lg-5 o_light_label"
-                                               for="kw_api_text_log_limit"/>
-                                        <field name="kw_api_text_log_limit"/>
-                                    </div>
                                     <block title="API" name="default_api_setting_container">
                                         <div class="col-lg-6">
                                             <setting id="kw_api_ensure_ascii_setting">
@@ -81,8 +71,8 @@
                                             <setting id="kw_api_use_false_if_empty_setting">
                                                 <field name="kw_api_use_false_if_empty"/>
                                             </setting>
-                                            <setting id="kw_api_is_log_enabled_setting">
-                                                <field name="kw_api_is_log_enabled"/>
+                                            <setting id="kw_api_accept_legacy_headers_setting">
+                                                <field name="kw_api_accept_legacy_headers"/>
                                             </setting>
                                         </div>
                                     </block>
