@@ -33,6 +33,8 @@ class KwApiTestParent(models.Model):
 
     name = fields.Char(required=True)
     ref = fields.Char()
+    state = fields.Selection(
+        [('draft', 'Draft'), ('done', 'Done')], default='draft')
     category_id = fields.Many2one('kw.api.test.category')
     tag_ids = fields.Many2many('kw.api.test.tag')
     line_ids = fields.One2many('kw.api.test.line', 'parent_id')

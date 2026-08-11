@@ -8,7 +8,7 @@ from odoo.exceptions import (
 from odoo.http import Dispatcher, Response
 
 from .auth import KwApiAuth
-from .context import KwApiContext, MASK
+from .context import KwApiContext, MASK, reject_reserved_query_params
 from .exceptions import KwApiError
 from .response import KwApiResponse
 
@@ -87,6 +87,10 @@ class KwApiDispatcher(Dispatcher):
         self.request.params = dict(self.request.get_http_params(), **args)
         self.request.params['ctx'] = self.ctx
         try:
+            # kw: reserved-param check applies to every kw_api route here,
+            # not only custom endpoints; scope it down if a route needs
+            # to legitimately accept one of RESERVED_QUERY_PARAMS
+            reject_reserved_query_params(self.request.params)
             if self.request.db:
                 result = self.request.registry['ir.http']._dispatch(endpoint)
             else:
@@ -139,6 +143,12 @@ class KwApiDispatcher(Dispatcher):
                     ctx.logger.finish(code=status, error=message)
                 return responder.error(code, message, status)
         _logger.exception(exc)
+        # Any unhandled exception may leave the cursor in an aborted
+        # transaction state (e.g. a raw SQL failure); roll back before
+        # building the response so the JSON body itself and logger.finish
+        # can still run their own queries instead of raising a second,
+        # unhandled InFailedSqlTransaction that would leak a raw traceback
+        self.request.env.cr.rollback()
         if ctx:
             ctx.logger.finish(code=500, error=repr(exc))
         return responder.error(

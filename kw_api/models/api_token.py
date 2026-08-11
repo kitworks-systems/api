@@ -10,6 +10,9 @@ from ..tools import credential_hash, str2bool
 
 _logger = logging.getLogger(__name__)
 
+DEFAULT_TOKEN_EXPIRE_HOURS = 24
+DEFAULT_REFRESH_TOKEN_EXPIRE_HOURS = 720
+
 
 class Token(models.Model):
     _name = 'kw.api.token'
@@ -76,9 +79,12 @@ class Token(models.Model):
     def update_token(self, both=False):
         self.ensure_one()
         expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_token_expire_hours', 24))
+        ).get_param(
+            'kw_api.kw_api_token_expire_hours', DEFAULT_TOKEN_EXPIRE_HOURS))
         refresh_expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_refresh_token_expire_hours', 720))
+        ).get_param(
+            'kw_api.kw_api_refresh_token_expire_hours',
+            DEFAULT_REFRESH_TOKEN_EXPIRE_HOURS))
         plain = {}
         for obj in self:
             plain = {'name': self.generate_token_string()}
@@ -99,9 +105,12 @@ class Token(models.Model):
     @api.model
     def default_get(self, vals):
         expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_token_expire_hours'))
+        ).get_param(
+            'kw_api.kw_api_token_expire_hours', DEFAULT_TOKEN_EXPIRE_HOURS))
         refresh_expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_refresh_token_expire_hours'))
+        ).get_param(
+            'kw_api.kw_api_refresh_token_expire_hours',
+            DEFAULT_REFRESH_TOKEN_EXPIRE_HOURS))
         res = super().default_get(vals)
         res['name'] = self.generate_token_string()
         res['expire_date'] = \
