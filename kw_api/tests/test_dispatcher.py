@@ -1,7 +1,11 @@
 import json
+from unittest.mock import Mock, patch
 
-from odoo.tests.common import HttpCase, tagged
+from odoo.http import request
+from odoo.tests.common import HttpCase, TransactionCase, tagged
 
+from odoo.addons.kw_api.core.context import KwApiContext
+from odoo.addons.kw_api.core.exceptions import KwApiError
 from odoo.addons.kw_api.tools import credential_hash
 
 
@@ -216,3 +220,104 @@ class TestKwApiDispatcher(HttpCase):
             self.assertEqual(before, after)
         finally:
             self.source.sudo().is_log_enabled = True
+
+    def test_early_error_survives_post_dispatch_params_consumer(self):
+        """Regression test for the dispatcher.params-before-early-error fix.
+
+        odoo's global ``ir.http._post_dispatch`` hook chain runs on every
+        request, including early-error ones; some addons hook into it and
+        read ``request.params`` unconditionally (e.g. utm's
+        ``IrHttp._set_utm``, see ``odoo/addons/utm/models/ir_http.py``).
+        kw_api depends only on base/mail/kw_mixin/generic_mixin/
+        kw_http_request_log, none of which pull in utm nor is utm
+        auto_install, so a plain ``if not utm installed: skipTest`` never
+        actually runs in CI. Simulate the exact mechanism instead --a
+        post-dispatch consumer reading ``request.params``-- without
+        depending on utm being installed, so this always executes.
+        """
+        ir_http_cls = type(self.env['ir.http'])
+        original_post_dispatch = ir_http_cls._post_dispatch
+        probe_calls = []
+
+        def fake_post_dispatch(response):
+            # mirrors utm.ir_http.IrHttp._set_utm(): looks up a key in
+            # request.params on every dispatched response, early-error
+            # ones included
+            probe_calls.append('url_param' in request.params)
+            return original_post_dispatch(response)
+
+        with patch.object(ir_http_cls, '_post_dispatch', fake_post_dispatch):
+            resp = self.opener.delete(
+                self.base_url() + '/kw_api/auth/token', timeout=20)
+        self.assertEqual(
+            resp.status_code, 401,
+            'a post-dispatch consumer reading request.params must not '
+            'turn a clean early-error response into an unhandled 500')
+        body = resp.json()
+        self.assertEqual(body.get('code'), 'auth_error')
+        # the probe itself must have run to completion without
+        # raising (that's the whole point: request.params exists and
+        # is a real dict on the early-error path, so the 'in' lookup
+        # succeeds); the request has no 'url_param' key, so the
+        # lookup itself resolves to False
+        self.assertEqual(probe_calls, [False])
+
+    def test_form_encoded_body_not_lost(self):
+        resp = self.url_open(
+            '/kw_api/auth/token',
+            data={'login': 'dispatcher_user', 'password': self.password})
+        self.assertEqual(resp.status_code, 400)
+        body = resp.json()
+        self.assertEqual(
+            body['error'].get('code'), 'request_error',
+            'form-urlencoded body must reach parse_body() as raw text, '
+            'not be silently emptied by get_http_params()')
+
+    def test_multipart_body_not_lost(self):
+        resp = self.url_open(
+            '/kw_api/auth/token',
+            data={'login': 'dispatcher_user'},
+            files={'dummy': ('f.txt', b'file content')})
+        self.assertEqual(resp.status_code, 400)
+        body = resp.json()
+        self.assertEqual(
+            body['error'].get('code'), 'request_error',
+            'multipart body must reach parse_body() as raw text, '
+            'not be silently emptied by get_http_params()')
+
+
+@tagged('-at_install', 'post_install')
+class TestKwApiContentLengthGate(TransactionCase):
+    """Unit tests for KwApiContext.check_content_length(): the gate must
+    reject an oversized declared body based on the Content-Length header
+    alone, without ever touching the request stream/body.
+    """
+
+    def _make_ctx(self, content_length, max_content_length):
+        httprequest = Mock()
+        httprequest.content_length = content_length
+        httprequest.max_content_length = max_content_length
+        httprequest.get_data.side_effect = AssertionError(
+            'body must not be read before the content-length gate')
+        httprequest.stream.read.side_effect = AssertionError(
+            'body stream must not be read before the content-length gate')
+        ctx = KwApiContext.__new__(KwApiContext)
+        ctx.request = Mock(httprequest=httprequest)
+        return ctx, httprequest
+
+    def test_oversized_content_length_rejected_without_reading_body(self):
+        ctx, httprequest = self._make_ctx(
+            content_length=200 * 1024 * 1024,
+            max_content_length=128 * 1024 * 1024)
+        with self.assertRaises(KwApiError) as cm:
+            ctx.check_content_length()
+        self.assertEqual(cm.exception.http_status, 413)
+        httprequest.get_data.assert_not_called()
+        httprequest.stream.read.assert_not_called()
+
+    def test_content_length_within_limit_is_accepted(self):
+        ctx, httprequest = self._make_ctx(
+            content_length=1024, max_content_length=128 * 1024 * 1024)
+        ctx.check_content_length()
+        httprequest.get_data.assert_not_called()
+        httprequest.stream.read.assert_not_called()

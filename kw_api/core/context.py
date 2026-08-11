@@ -78,6 +78,27 @@ class KwApiContext:
         self.page_index = 0
         self.page_size = 100
 
+    def check_content_length(self):
+        """Reject an oversized body before any of it is read into memory.
+
+        ``httprequest.content_length`` only parses the ``Content-Length``
+        header, it never touches the request stream, so this check is
+        free to run before build_log_vals()/parse_body()/get_http_params()
+        -- all of which buffer the body -- so a client declaring a body
+        larger than the configured limit gets a clean 413 instead of
+        being buffered first.
+        """
+        httprequest = self.request.httprequest
+        max_length = httprequest.max_content_length
+        length = httprequest.content_length
+        if max_length is not None and length is not None \
+                and length > max_length:
+            raise KwApiError(
+                'request_error', _('Request body is too large'),
+                'content-length %s exceeds max_content_length %s' % (
+                    length, max_length),
+                http_status=413)
+
     def build_log_vals(self):
         httprequest = self.request.httprequest
         log_body = self.routing.get('kw_log_body', True)
