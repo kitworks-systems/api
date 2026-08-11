@@ -1,6 +1,7 @@
 import logging
 
 from psycopg2 import IntegrityError
+from werkzeug.exceptions import HTTPException
 
 from odoo import http
 from odoo.exceptions import (
@@ -60,13 +61,32 @@ class KwApiDispatcher(Dispatcher):
     def is_compatible_with(cls, request):
         return True
 
+    def _build_params(self, args):
+        # kw: get_http_params() reads httprequest.form/files, which would
+        # otherwise consume the body stream before ctx.parse_body() reads
+        # it; caching get_data() first makes form parsing reuse the cached
+        # bytes instead of draining the stream, so parse_body() still sees
+        # the full raw body. Only reached from dispatch() on the normal
+        # (non-early-error) path, after check_content_length() already
+        # rejected an oversized body in pre_dispatch, so no attempt is
+        # made to buffer a body larger than max_content_length.
+        self.request.httprequest.get_data(cache=True)
+        return dict(self.request.get_http_params(), **args)
+
     # pylint: disable=missing-return
     def pre_dispatch(self, rule, args):
         super().pre_dispatch(rule, args)
+        # kw: cheap and unconditional so it is available to every
+        # early-error path (handle_error, post-dispatch hooks such as
+        # utm's) even when the request body is never parsed below; the
+        # expensive form/body parsing (_build_params) is deferred to
+        # dispatch() on the normal path only
+        self.request.params = dict(args)
         routing = rule.endpoint.routing
         self.ctx = KwApiContext(self.request, routing)
         self._early_error = None
         try:
+            self.ctx.check_content_length()
             self.ctx.apply_lang()
             if not routing.get('kw_defer_log'):
                 self.ctx.logger.begin(self.ctx.build_log_vals())
@@ -84,7 +104,13 @@ class KwApiDispatcher(Dispatcher):
     def dispatch(self, endpoint, args):
         if self._early_error:
             return self.ctx.response.from_kw_error(self._early_error)
-        self.request.params = dict(self.request.get_http_params(), **args)
+        try:
+            self.request.params = self._build_params(args)
+        except HTTPException as e:
+            _logger.warning('Failed to parse HTTP params: %s', e)
+            return self.ctx.response.error(
+                'request_error', 'Failed to parse HTTP params',
+                getattr(e, 'code', None) or 400)
         self.request.params['ctx'] = self.ctx
         try:
             # kw: reserved-param check applies to every kw_api route here,
