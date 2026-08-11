@@ -1,3 +1,5 @@
+# pylint: disable=too-many-lines
+
 import base64
 import json
 import logging
@@ -22,7 +24,6 @@ from odoo.tools.safe_eval import json as safe_eval_json
 from odoo.addons.base.models.res_partner import _tz_get
 from odoo.addons.kw_api.core.exceptions import KwApiError
 from odoo.addons.kw_api.core.schema import validate_schema
-
 
 _logger = logging.getLogger(__name__)
 
@@ -236,6 +237,7 @@ class CustomEndpoint(models.Model):
         if errors:
             raise KwApiError(
                 'validation_error', '; '.join(errors), http_status=422)
+
     domain = fields.Char()
 
     model_model = fields.Char(
@@ -675,8 +677,32 @@ class CustomEndpoint(models.Model):
         return ctx.response.ok(
             result.get('payload'), status=result.get('status_code', 200))
 
+    def get_missing_required_fields(self, kw):
+        missing_fields = []
+
+        for field in self.field_ids.filtered('is_required'):
+            value = kw.get(field.name)
+
+            if value is None:
+                missing_fields.append(field.name)
+            elif isinstance(value, str) and not value.strip():
+                missing_fields.append(field.name)
+
+        return missing_fields
+
+    def _kw_assert_required_params(self, kw):
+        self.ensure_one()
+        missing_fields = self.get_missing_required_fields(kw)
+
+        if missing_fields:
+            raise KwApiError(
+                'endpoint_error',
+                f'Required parameters are missing: {missing_fields}',
+            )
+
     def response(self, ctx, obj_id=False, **kw):
         self.ensure_one()
+        self._kw_assert_required_params(kw)
         if self.kind == 'code':
             return self._exec_code_snippet(ctx, obj_id=obj_id, **kw)
         if self.kind == 'function':
@@ -800,6 +826,7 @@ class CustomEndpoint(models.Model):
 
     def delete(self, ctx, obj_id=False, **kw):
         self.ensure_one()
+        self._kw_assert_required_params(kw)
         if self.kind == 'code':
             return self._exec_code_snippet(ctx, obj_id=obj_id, **kw)
         if self.kind == 'function':
@@ -894,6 +921,130 @@ class CustomEndpointField(models.Model):
              'For many2one the value is returned directly; for x2many a list '
              'of values is returned.')
 
+    is_required = fields.Boolean(
+        default=False,
+        help='If active this field is required for incoming request.'
+
+    )
+    is_set_default_value = fields.Boolean(
+        default=False,
+        help='If active this field is set default value for incoming request '
+             'if necessary parameter is empty.'
+    )
+
+    default_value_char = fields.Char(string='Default Value (text)')
+    default_value_integer = fields.Integer(string='Default Value (integer)')
+    default_value_float = fields.Float(string='Default Value (float)')
+    default_value_boolean = fields.Boolean(string='Default Value (boolean)')
+    default_value_date = fields.Date(string='Default Value (date)')
+    default_value_datetime = fields.Datetime(string='Default Value (datetime)')
+    default_value_selection_id = fields.Many2one(
+        comodel_name='ir.model.fields.selection',
+        string='Default Value',
+        domain="[('field_id', '=', model_field_id)]",
+    )
+    default_value_many2one_id = fields.Many2oneReference(
+        string='Default Value (record)',
+        model_field='relation',
+        help='Select a record; the model is determined automatically '
+             'from the chosen field.',
+    )
+    default_value_m2m_ids = fields.One2many(
+        comodel_name='kw.api.custom.endpoint.field.default.m2m',
+        inverse_name='field_id',
+        string='Default Value',
+    )
+    relation_model_id = fields.Many2one(
+        comodel_name='ir.model',
+        compute='_compute_relation_model_id', store=True,
+    )
+
+    @api.depends('model_field_id.relation')
+    def _compute_relation_model_id(self):
+        for rec in self:
+            rec.relation_model_id = self.env['ir.model'].sudo().search([
+                ('model', '=', rec.model_field_id.relation),
+            ], limit=1) if rec.model_field_id.relation else False
+
+    # pylint: disable=too-many-return-statements
+    def get_default_value(self):
+        """Returns the value for vals[create], based on the ttype field.."""
+        self.ensure_one()
+        ttype = self.model_field_id.ttype
+
+        if ttype in ('char', 'text', 'html'):
+            return self.default_value_char or False
+        if ttype == 'integer':
+            return self.default_value_integer
+        if ttype == 'float':
+            return self.default_value_float
+        if ttype == 'boolean':
+            return self.default_value_boolean
+        if ttype == 'date':
+            return self.default_value_date or False
+        if ttype == 'selection':
+            return self.default_value_selection_id.value \
+                if self.default_value_selection_id else False
+        if ttype == 'many2one':
+            return self.default_value_many2one_id or False
+        if ttype == 'many2many':
+            return [(6, 0, [ref.id for ref in
+                            self.default_value_m2m_ids.mapped('value_ref')
+                            if ref])]
+        if ttype == 'one2many':
+            return [(4, ref.id) for ref in
+                    self.default_value_m2m_ids.mapped('value_ref') if ref]
+        return False
+
+    @staticmethod
+    def _parse_id_list(value):
+        if not value:
+            return []
+        return [int(x.strip()) for x in value.split(',') if
+                x.strip().isdigit()]
+
+    @api.onchange(
+        'is_set_default_value', 'model_field_id',
+        'default_value_selection_id', 'default_value_many2one_id',
+        'default_value_m2m_ids',
+    )
+    def _onchange_model_field(self):
+        self._validate_model_field()
+
+    @api.constrains(
+        'is_set_default_value', 'model_field_id',
+        'default_value_selection_id', 'default_value_many2one_id',
+        'default_value_m2m_ids',
+    )
+    def _check_model_field(self):
+        self._validate_model_field()
+
+    def _validate_model_field(self):
+        for rec in self:
+            if not rec.is_set_default_value or not rec.model_field_id:
+                continue
+            ttype = rec.model_field_id.ttype
+
+            if ttype == 'selection' and rec.default_value_selection_id:
+                if (rec.default_value_selection_id.field_id !=
+                        rec.model_field_id):
+                    raise ValidationError(_(
+                        "The selected value does not belong to field %s."
+                    ) % rec.model_field_id.name)
+
+            if ttype == 'many2one' and rec.default_value_many2one_id:
+                comodel = rec.model_field_id.relation
+                if comodel and not self.env[comodel].browse(
+                        rec.default_value_many2one_id
+                ).exists():
+                    raise ValidationError(_(
+                        "The record with ID %(record_id)s does "
+                        "not exist in model %(model)s."
+                    ) % {
+                        'record_id': rec.default_value_many2one_id,
+                        'model': comodel,
+                        })
+
     def _kw_check_eval_source_access(self, vals_list):
         if self.env.user.has_group('base.group_system'):
             return
@@ -983,3 +1134,27 @@ class CustomEndpointField(models.Model):
                     'html2text': html2text,
                 })}
         return {api_name: False}
+
+
+class CustomEndpointFieldDefaultM2M(models.Model):
+    _name = 'kw.api.custom.endpoint.field.default.m2m'
+    _description = 'Default value item for many2many/one2many field'
+    _order = 'sequence, id'
+
+    field_id = fields.Many2one(
+        comodel_name='kw.api.custom.endpoint.field',
+        required=True, ondelete='cascade',
+    )
+    sequence = fields.Integer(default=10)
+    relation_model_id = fields.Many2one(
+        comodel_name='ir.model',
+        related='field_id.relation_model_id', store=True,
+    )
+    value_ref = fields.Reference(
+        selection='_selection_reference_models',
+    )
+
+    @api.model
+    def _selection_reference_models(self):
+        models_data = self.env['ir.model'].sudo().search([])
+        return [(m.model, m.name) for m in models_data]

@@ -12,3 +12,5 @@ from . import test_error_sanitization
 from . import test_import_wizard
 from . import test_pagination_optimization
 from . import test_binary_inbound
+from . import test_required_params
+from . import test_default_value

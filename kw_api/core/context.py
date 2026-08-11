@@ -17,6 +17,24 @@ _logger = logging.getLogger(__name__)
 SENSITIVE_HEADERS = ('authorization', 'access_token', 'api_key')
 MASK = '***'
 
+# Keyword arguments the internal search plumbing (kw.api.alien.api_search /
+# api_search_count, see kw_api/models/mixin.py) passes explicitly. Clients
+# supplying any of these as query params would otherwise collide with the
+# explicit keyword when forwarded via **kw, so they are reserved and
+# rejected at the request boundary instead of being silently merged.
+RESERVED_QUERY_PARAMS = (
+    'limit', 'offset', 'order', 'model_name', 'domain', 'user',
+)
+
+# Postgres bigint upper bound. pageIndex/pageSize (and their product, used
+# as the SQL OFFSET, see kw_api_custom_endpoint's
+# offset=ctx.page_index * ctx.page_size) all end up as bigint columns in a
+# LIMIT/OFFSET clause; a value beyond this reaches psycopg2 as
+# NumericValueOutOfRange (HTTP 500) instead of a clean 400. This is a
+# technical ceiling dictated by the Postgres column type, not a product
+# page-size cap -- no upper bound is enforced below this.
+PG_BIGINT_MAX = 2 ** 63 - 1
+
 
 def mask_headers(headers):
     masked = {}
@@ -26,6 +44,24 @@ def mask_headers(headers):
         else:
             masked[key] = value
     return masked
+
+
+def reject_reserved_query_params(params):
+    """Raise a 400 KwApiError if ``params`` carries any reserved key.
+
+    Called from every kw_api request entry point that forwards raw
+    client-supplied params downstream (kw_api/core/dispatcher.py and the
+    kw_api_custom_endpoint controller), so the collision described in
+    RESERVED_QUERY_PARAMS's docstring can never reach the search layer.
+    """
+    for key in RESERVED_QUERY_PARAMS:
+        if key in params:
+            raise KwApiError(
+                'request_error',
+                '"%s" is a reserved parameter used internally for '
+                'search/pagination; use pageSize/pageIndex for '
+                'pagination instead' % key,
+                'reserved query param: %s' % key)
 
 
 class KwApiContext:
@@ -109,10 +145,34 @@ class KwApiContext:
         if not self.routing.get('kw_paginate'):
             return
         try:
-            self.page_index = int(params.get('pageIndex', self.page_index))
-            self.page_size = int(params.get('pageSize', self.page_size))
+            page_index = int(params.get('pageIndex', self.page_index))
+            page_size = int(params.get('pageSize', self.page_size))
         except (TypeError, ValueError) as e:
             raise KwApiError('data_error', 'Wrong pagination params', str(e))
+        if page_index < 0:
+            raise KwApiError(
+                'data_error',
+                'Wrong pagination params: pageIndex must be >= 0',
+                'pageIndex=%s' % page_index)
+        if page_size < 1:
+            raise KwApiError(
+                'data_error',
+                'Wrong pagination params: pageSize must be >= 1',
+                'pageSize=%s' % page_size)
+        if page_index > PG_BIGINT_MAX or page_size > PG_BIGINT_MAX:
+            raise KwApiError(
+                'data_error',
+                'Wrong pagination params: pageIndex/pageSize must not '
+                'exceed %s' % PG_BIGINT_MAX,
+                'pageIndex=%s pageSize=%s' % (page_index, page_size))
+        if page_index * page_size > PG_BIGINT_MAX:
+            raise KwApiError(
+                'data_error',
+                'Wrong pagination params: pageIndex * pageSize (used as '
+                'the SQL OFFSET) must not exceed %s' % PG_BIGINT_MAX,
+                'pageIndex=%s pageSize=%s' % (page_index, page_size))
+        self.page_index = page_index
+        self.page_size = page_size
 
     def enforce_rate_limit(self):
         source = self.logger.source

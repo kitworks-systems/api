@@ -294,10 +294,14 @@ class CustomEndpoint(models.Model):
             else:
                 data[key] = self._kw_resolve_o2m(
                     comodel, odoo_field, ep_field, data[key], depth, target)
+        for field in self.field_ids:
+            if field.is_set_default_value and field.name not in data:
+                data[field.name] = field.get_default_value()
         return data
 
     def change(self, ctx, obj_id=False, **kw):
         self.ensure_one()
+        self._kw_assert_required_params(kw)
         if self.kind == 'code':
             self.validate_request_body(ctx)
             return self._exec_code_snippet(ctx, obj_id=obj_id, **kw)
