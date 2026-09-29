@@ -42,6 +42,36 @@ class TestOpenAPISpec(HttpCase):
         response = self.url_open(url)
         return json.loads(response.content.decode('utf-8'))
 
+    def test_search_params_documented(self):
+        name_field = self.env['ir.model.fields'].sudo().search(
+            [('model', '=', 'res.partner'), ('name', '=', 'name')], limit=1)
+        self.test_endpoint.write({'field_ids': [
+            (0, 0, {'model_field_id': name_field.id,
+                    'is_searchable': True})]})
+        spec = self._get_openapi_spec()
+        params = spec['paths']['/kw_api/custom/test_api']['get'][
+            'parameters']
+        names = {p['name'] for p in params}
+        self.assertIn('name', names)
+
+    def test_base_endpoints_hidden_by_default(self):
+        spec = self._get_openapi_spec()
+        self.assertNotIn('/kw_api/auth/token', spec['paths'])
+
+    def test_base_endpoints_shown_when_enabled(self):
+        self.env['ir.config_parameter'].sudo().set_param(
+            'kw_api_swagger.show_base_endpoints', 'True')
+        try:
+            spec = self._get_openapi_spec()
+            self.assertIn('/kw_api/auth/token', spec['paths'])
+            self.assertIn('/kw_api/auth/token/refresh', spec['paths'])
+            self.assertIn('/kw_api/attachment', spec['paths'])
+            self.assertIn(
+                'post', spec['paths']['/kw_api/auth/token'])
+        finally:
+            self.env['ir.config_parameter'].sudo().set_param(
+                'kw_api_swagger.show_base_endpoints', 'False')
+
     def test_openapi_version(self):
         """Test that OpenAPI version is 3.0.0"""
         spec = self._get_openapi_spec()
@@ -255,6 +285,6 @@ class TestOpenAPISpec(HttpCase):
                 'ID parameter should be in path'
             )
             self.assertEqual(
-                id_param.get('required'), 'true',
+                id_param.get('required'), True,
                 'ID parameter should be required'
             )

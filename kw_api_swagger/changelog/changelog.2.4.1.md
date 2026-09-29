@@ -1,0 +1,1 @@
+- Changed field 'groups_id' to 'group_ids'
