@@ -5,7 +5,10 @@ from odoo import http
 from odoo.addons.web.controllers.binary import Binary
 from odoo.http import request
 
-from .controller_base import kw_api_wrapper, KwApiError
+from ..core.auth import KwApiAuth
+from ..core.dispatcher import kw_api_route
+from ..core.exceptions import KwApiError
+from ..tools import str2bool
 
 _logger = logging.getLogger(__name__)
 
@@ -18,15 +21,16 @@ content_route = [
     '/kw_api/image/<int:img_id>-<string:unique>/<string:filename>',
 ]
 
+ATTACHMENT_LOG_SOURCE = 'kw_api.log_source_attachment'
+
 
 class AttachmentController(http.Controller):
 
-    @http.route(route=content_route, type='http', auth='public')
-    @kw_api_wrapper(api_key=False, token=False, paginate=False,
-                    get_json=False, )
-    def content_image(self, kw_api, model='ir.attachment', field='datas',
+    @kw_api_route(route=content_route, kw_get_json=False,
+                  kw_log_source=ATTACHMENT_LOG_SOURCE, )
+    def content_image(self, ctx, model='ir.attachment', field='datas',
                       img_id=None, **kw):
-        self.check_api_key(kw_api=kw_api)
+        self.check_api_key(ctx)
         if model == 'ir.attachment':
             domain = [('id', '=', img_id)]
         else:
@@ -45,13 +49,11 @@ class AttachmentController(http.Controller):
                 attachment.name)
         return res
 
-    @http.route(route='/kw_api/attachment', methods=['POST'],
-                auth='public', csrf=False, type='http', )
-    @kw_api_wrapper(api_key=False, token=False, paginate=False,
-                    get_json=False, )
-    def post_file(self, kw_api, **kw):
-        self.check_api_key(kw_api=kw_api)
-        file = kw_api.get_param_by_name(kw, 'file')
+    @kw_api_route(route='/kw_api/attachment', methods=['POST'],
+                  kw_get_json=False, kw_log_source=ATTACHMENT_LOG_SOURCE, )
+    def post_file(self, ctx, **kw):
+        self.check_api_key(ctx)
+        file = ctx.get_param_by_name(kw, 'file')
         name = str(file.filename)
         file = base64.b64encode(file.read())
         attachment = request.env['ir.attachment'].sudo().create({
@@ -59,34 +61,29 @@ class AttachmentController(http.Controller):
         file_url = request.httprequest.host_url[:-1] + attachment.local_url
         data = {'fileUrl': file_url, 'id': attachment.id,
                 'originalFileName': name, 'sizeKb': attachment.file_size, }
-        return kw_api.data_response(data)
+        return ctx.response.ok(data)
 
-    @http.route(route='/kw_api/attachment/<int:file_id>', methods=['GET'],
-                auth='public', csrf=False, type='http', )
-    @kw_api_wrapper(api_key=False, token=False, paginate=False,
-                    get_json=False, )
-    def get_file(self, kw_api, file_id, **kw):
-        self.check_api_key(kw_api=kw_api)
+    @kw_api_route(route='/kw_api/attachment/<int:file_id>', methods=['GET'],
+                  kw_get_json=False, kw_log_source=ATTACHMENT_LOG_SOURCE, )
+    def get_file(self, ctx, file_id, **kw):
+        self.check_api_key(ctx)
         attachment = request.env['ir.attachment'].sudo().search(
             [('id', '=', file_id)], limit=1)
         if not attachment.id:
             raise KwApiError(
                 'file_error', 'File with FileID is missing from the system')
         file_url = request.httprequest.host_url[:-1] + attachment.local_url
-        # fileUrl = '/api/'.join(fileUrl.split('/web/'))
-        return kw_api.data_response(
+        return ctx.response.ok(
             {'fileUrl': file_url, 'fileData': str(attachment.datas)})
 
     @staticmethod
-    def check_api_key(kw_api):
-        api_key_attachment_required = request.env['ir.config_parameter'].sudo(
-        ).get_param(key='kw_api.kw_api_key_attachment_required')
-        if api_key_attachment_required:
-            for k, v in request.env['kw.api.key'].sudo().get_api_key().items():
-                setattr(kw_api, k, v)
-            if kw_api.api_key:
-                kw_api.log.login = kw_api.api_key.name
-            if not kw_api.allowed_api_key_ip:
-                raise KwApiError(
-                    'auth_error', 'No API-key were given or given wrong one '
-                                  'or not allowed request source ip')
+    def check_api_key(ctx):
+        api_key_attachment_required = str2bool(
+            request.env['ir.config_parameter'].sudo().get_param(
+                key='kw_api.kw_api_key_attachment_required'))
+        if not api_key_attachment_required:
+            return
+        ctx.routing['kw_api_key'] = True
+        ctx.auth = KwApiAuth.resolve(request, ctx.routing)
+        ctx.logger.update({'login': ctx.auth.login})
+        ctx.require_api_key()

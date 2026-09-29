@@ -1,0 +1,2 @@
+- Odoo 19.0 doesn't work with _sql_constraints instied it should use models.Constraint()
+- The method  safe_eval() doesn't use parameter nocopy=True anymore

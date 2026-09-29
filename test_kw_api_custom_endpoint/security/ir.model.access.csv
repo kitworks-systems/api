@@ -1,0 +1,11 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_kw_api_test_compute,kw.api.test.compute,model_kw_api_test_compute,base.group_user,1,1,1,1
+access_kw_api_test_parent,kw.api.test.parent,model_kw_api_test_parent,base.group_user,1,1,1,1
+access_kw_api_test_line,kw.api.test.line,model_kw_api_test_line,base.group_user,1,1,1,1
+access_kw_api_test_tag,kw.api.test.tag,model_kw_api_test_tag,base.group_user,1,1,1,1
+access_kw_api_test_category,kw.api.test.category,model_kw_api_test_category,base.group_user,1,1,1,1
+access_kw_api_test_faulty,kw.api.test.faulty,model_kw_api_test_faulty,base.group_user,1,1,1,1
+access_kw_api_test_paginate,kw.api.test.paginate,model_kw_api_test_paginate,base.group_user,1,1,1,1
+access_kw_api_test_hooksearch,kw.api.test.hooksearch,model_kw_api_test_hooksearch,base.group_user,1,1,1,1
+access_kw_api_test_hookcount,kw.api.test.hookcount,model_kw_api_test_hookcount,base.group_user,1,1,1,1
+access_kw_api_test_binary,kw.api.test.binary,model_kw_api_test_binary,base.group_user,1,1,1,1

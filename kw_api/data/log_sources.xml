@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo noupdate="1">
+
+    <record id="log_source_api" model="kw.http.request.log.source">
+        <field name="name">kw_api</field>
+        <field name="type">json</field>
+        <field name="log_retention_period">30</field>
+        <field name="rate_limit_per_minute">60</field>
+    </record>
+
+    <record id="log_source_attachment" model="kw.http.request.log.source">
+        <field name="name">kw_api_attachment</field>
+        <field name="type">json</field>
+        <field name="log_retention_period">7</field>
+    </record>
+
+</odoo>

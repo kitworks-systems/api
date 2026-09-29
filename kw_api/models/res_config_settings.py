@@ -40,13 +40,13 @@ class ResConfigSettings(models.TransientModel):
     kw_api_key_attachment_required = fields.Boolean(
         string='Api-Key Attachment Required',
         config_parameter='kw_api.kw_api_key_attachment_required', )
-    kw_api_is_log_enabled = fields.Boolean(
-        string='Use API log',
-        config_parameter='kw_api.kw_api_is_log_enabled', )
-    kw_api_log_storage_days = fields.Integer(
-        default=1, string='API log storage days',
-        config_parameter='kw_api.kw_api_log_storage_days', )
-    kw_api_text_log_limit = fields.Integer(
-        default=100, string='Limit for log text fields, Kb',
-        config_parameter='kw_api.kw_api_text_log_limit',
-        help='If data bigger then limit, it will stored to file', )
+    kw_api_accept_legacy_headers = fields.Boolean(
+        string='Accept legacy auth headers', default=True,
+        config_parameter='kw_api.accept_legacy_headers', )
+
+    def set_values(self):
+        res = super().set_values()
+        self.env['ir.config_parameter'].sudo().set_param(
+            'kw_api.accept_legacy_headers',
+            'True' if self.kw_api_accept_legacy_headers else 'False')
+        return res

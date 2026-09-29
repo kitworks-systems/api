@@ -10,16 +10,22 @@
                 <field name="model_model" optional="show"/>
                 <field name="api_name" optional="show"/>
                 <field name="url" optional="show"/>
-            </list></field>
+            </list>
+        </field>
     </record>
     <record id="kw_api_custom_endpoint_form" model="ir.ui.view">
         <field name="name">kw.api.custom.endpoint.form (kw_api_custom_endpoint)</field>
         <field name="model">kw.api.custom.endpoint</field>
         <field name="arch" type="xml">
             <form>
+                <header>
+                    <button name="action_export_json" type="object"
+                            string="Export JSON"/>
+                </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button class="oe_stat_button" icon="fa-sticky-note" invisible="logs_count == 0" name="action_view_logs" type="object">
+                        <button class="oe_stat_button" icon="fa-sticky-note" invisible="logs_count == 0"
+                                name="action_view_logs" type="object">
                             <div class="o_stat_info">
                                 <field class="o_stat_value" name="logs_count"/>
                                 <span class="o_stat_text" invisible="logs_count == 1">
@@ -32,6 +38,7 @@
                         </button>
                     </div>
                     <field name="url" widget="CopyClipboardChar"/>
+                    <field name="route_path"/>
                     <group>
                         <group>
                             <field name="kind" options="{'clickable': '1'}" widget="statusbar"/>
@@ -49,7 +56,8 @@
                     </group>
                     <notebook>
                         <page invisible="kind != 'fields'" string="Fields">
-                            <field name="field_ids"><list>
+                            <field name="field_ids">
+                                <list>
                                     <field name="kind"/>
                                     <field name="model_field_id"/>
                                     <field name="outbound_name"/>
@@ -63,8 +71,14 @@
                                     <field invisible="1" name="model_id"/>
                                     <field invisible="1" name="relation"/>
                                     <field name="relation_display"/>
+                                    <field name="relation_display_field_id"
+                                           optional="hide"
+                                           invisible="relation_display != 'single_field'"/>
                                     <field name="data_endpoint_id"/>
-                                </list></field>
+                                    <field name="inbound_relation_mode" optional="hide"/>
+                                    <field name="match_field" optional="hide"/>
+                                </list>
+                            </field>
                         </page>
                         <page invisible="kind != 'function'" string="Function">
                             <field name="response_function"/>
@@ -75,6 +89,7 @@
                                 <field name="is_token_required"/>
                                 <field name="is_api_key_required"/>
                                 <field name="is_json_required"/>
+                                <field name="type" string="Response format"/>
                                 <field name="force_response_tz"/>
                             </group>
                         </page>
@@ -89,18 +104,30 @@
                         </page>
                         <page string="Logging">
                             <group>
-                                <field name="logging_is_required"/>
-                                <field name="log_expire_days"/>
+                                <field name="is_log_enabled"/>
+                                <field name="log_retention_period"/>
+                                <field name="body_text_log_limit"/>
                             </group>
                         </page>
-                        <page string="Description">
+                        <page string="Security" groups="base.group_system">
                             <group>
-                                <field name="description"/>
+                                <field name="respect_acl"/>
+                                <field name="run_as_user_id"/>
                             </group>
+                        </page>
+                        <page string="Code" invisible="kind != 'code'"
+                              groups="base.group_system">
+                            <field name="code_snippet" widget="code"
+                                   options="{'mode': 'python'}"/>
+                        </page>
+                        <page string="Validation">
+                            <field name="request_schema"
+                                   placeholder='{"type": "object", "required": ["name"]}'/>
                         </page>
                     </notebook>
                 </sheet>
-            </form></field>
+            </form>
+        </field>
     </record>
     <record id="kw_api_custom_endpoint_search" model="ir.ui.view">
         <field name="name">kw.api.custom.endpoint.search (kw_api_custom_endpoint)</field>
@@ -110,14 +137,16 @@
                 <field name="name"/>
                 <field name="model_model"/>
                 <field name="api_name"/>
-            </search></field>
+            </search>
+        </field>
     </record>
     <record id="kw_api_custom_endpoint_act_window" model="ir.actions.act_window">
         <field name="name">Custom Endpoint</field>
         <field name="res_model">kw.api.custom.endpoint</field>
         <field name="view_mode">list,form</field>
     </record>
-    <menuitem action="kw_api_custom_endpoint_act_window" id="kw_api_custom_endpoint_menu" name="Custom Endpoint" parent="kw_api.kw_api_main_menu" sequence="200"/>
+    <menuitem action="kw_api_custom_endpoint_act_window" id="kw_api_custom_endpoint_menu" name="Custom Endpoint"
+              parent="kw_api.kw_api_main_menu" sequence="200"/>
     <record id="kw_api_custom_endpoint_field_form" model="ir.ui.view">
         <field name="name">kw.api.custom.endpoint.field.form (kw_api_custom_endpoint)</field>
         <field name="model">kw.api.custom.endpoint.field</field>
@@ -148,7 +177,8 @@
                                         Help with Python expressions
                                     </h3>
                                     <p>
-                                        Various fields may use Python code or Python expressions. The following variables can be used:
+                                        Various fields may use Python code or Python expressions. The following
+                                        variables can be used:
                                     </p>
                                     <ul>
                                         <li>
@@ -161,7 +191,8 @@
                                             <code>
                                                 model
                                             </code>
-                                            : Odoo Model of the record on which the action is triggered; is a void recordset
+                                            : Odoo Model of the record on which the action is triggered; is a void
+                                            recordset
                                         </li>
                                         <li>
                                             <code>
@@ -200,8 +231,8 @@
                                                 is_zero
                                             </code>
                                             : Odoo
-                                function to compare floats based on
-                                specific precisions
+                                            function to compare floats based on
+                                            specific precisions
                                         </li>
                                     </ul>
                                     <div>
@@ -210,7 +241,7 @@
                                         </p>
                                         <code style="white-space: pre-wrap">
                                             partner_name = record.name + '_code'
-env['res.partner'].create({'name': partner_name})
+                                            env['res.partner'].create({'name': partner_name})
                                         </code>
                                     </div>
                                 </div>
@@ -220,17 +251,49 @@ env['res.partner'].create({'name': partner_name})
                             <group>
                                 <field name="is_searchable"/>
                                 <field name="is_changeable"/>
+                                <field name="is_required"/>
+                                <field name="is_set_default_value"/>
+                                <field name="ttype" invisible="1"/>
+                                <field name="default_value_char"
+                                       invisible="ttype not in ('char','text','html') or not is_set_default_value"/>
+                                <field name="default_value_integer"
+                                       invisible="ttype != 'integer' or not is_set_default_value"/>
+                                <field name="default_value_float"
+                                       invisible="ttype != 'float' or not is_set_default_value"/>
+                                <field name="default_value_boolean"
+                                       invisible="ttype != 'boolean' or not is_set_default_value"/>
+                                <field name="default_value_date"
+                                       invisible="ttype != 'date' or not is_set_default_value"/>
+                                <field name="default_value_datetime"
+                                       invisible="ttype != 'datetime' or not is_set_default_value"/>
+                                <field name="default_value_selection_id"
+                                       invisible="ttype != 'selection' or not is_set_default_value"/>
+                                <field name="default_value_many2one_id"
+                                       invisible="ttype != 'many2one' or not is_set_default_value"/>
+                                <field name="default_value_m2m_ids"
+                                       invisible="ttype not in ('many2many', 'one2many') or not is_set_default_value">
+                                    <list editable="bottom">
+                                        <field name="relation_model_id" column_invisible="1"/>
+                                        <field name="value_ref" widget="reference"
+                                               options="{'model_field': 'relation_model_id'}"/>
+                                    </list>
+                                </field>
                                 <field name="name"/>
                                 <field invisible="1" name="model_id"/>
                                 <field name="model_field_id"/>
                                 <field invisible="1" name="ttype"/>
                                 <field invisible="1" name="relation"/>
                                 <field name="relation_display"/>
+                                <field name="relation_display_field_id"
+                                       invisible="relation_display != 'single_field'"/>
                                 <field name="data_endpoint_id"/>
+                                <field name="inbound_relation_mode"/>
+                                <field name="match_field"/>
                             </group>
                         </page>
                     </notebook>
                 </sheet>
-            </form></field>
+            </form>
+        </field>
     </record>
 </odoo>

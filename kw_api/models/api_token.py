@@ -5,9 +5,13 @@ from datetime import timedelta
 
 from odoo import fields, models, api, _
 
-from ..controllers.controller_base import KwApiError
+from ..core.exceptions import KwApiError
+from ..tools import credential_hash, str2bool
 
 _logger = logging.getLogger(__name__)
+
+DEFAULT_TOKEN_EXPIRE_HOURS = 24
+DEFAULT_REFRESH_TOKEN_EXPIRE_HOURS = 720
 
 
 class Token(models.Model):
@@ -16,7 +20,7 @@ class Token(models.Model):
     _description = 'API Token'
 
     name = fields.Char(
-        string='Token', required=True, )
+        string='Token (hash)', required=True, )
     user_id = fields.Many2one(
         comodel_name='res.users', required=True, )
     expire_date = fields.Datetime(
@@ -24,20 +28,16 @@ class Token(models.Model):
     is_expired = fields.Boolean(
         compute='_compute_is_expired', )
     refresh_token = fields.Char(
-        required=True, )
+        string='Refresh token (hash)', required=True, )
     refresh_token_expire_date = fields.Datetime(
         required=True, )
     is_refresh_token_expired = fields.Boolean(
         compute='_compute_is_expired', )
 
-    _name_uniq = models.Constraint(
-        'UNIQUE(name)',
-        'Token must be unique',
-    )
-    _refresh_token_uniq = models.Constraint(
-        'UNIQUE(refresh_token)',
-        'Refresh token must be unique',
-    )
+    _sql_constraints = [
+        ('name_uniq', 'UNIQUE(name)', 'Token must be unique'),
+        ('refresh_token_uniq', 'UNIQUE(refresh_token)',
+         'Refresh token must be unique'), ]
 
     def _compute_is_expired(self):
         for obj in self:
@@ -59,40 +59,58 @@ class Token(models.Model):
         return '{}{}'.format(prefix, str(hashlib.sha256(r_bytes).hexdigest()))
 
     @api.model
-    def refresh_token_by_refresh_token(self, refresh_token):
-        obj = self.search([('refresh_token', '=', refresh_token)], limit=1)
+    def get_by_refresh_token(self, refresh_token):
+        obj = self.search([
+            ('refresh_token', '=', credential_hash(refresh_token))], limit=1)
         if not obj:
             raise KwApiError('auth_error', _('Wrong token'))
         if obj.is_refresh_token_expired:
             raise KwApiError(
                 'auth_error', _('No token were given or given wrong one'),
                 'refresh_token_expired')
+        return obj
+
+    @api.model
+    def refresh_token_by_refresh_token(self, refresh_token):
+        obj = self.get_by_refresh_token(refresh_token)
         obj.update_token(both=True)
         return obj
 
     def update_token(self, both=False):
+        self.ensure_one()
         expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_token_expire_hours', 24))
+        ).get_param(
+            'kw_api.kw_api_token_expire_hours', DEFAULT_TOKEN_EXPIRE_HOURS))
         refresh_expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_refresh_token_expire_hours', 720))
+        ).get_param(
+            'kw_api.kw_api_refresh_token_expire_hours',
+            DEFAULT_REFRESH_TOKEN_EXPIRE_HOURS))
+        plain = {}
         for obj in self:
+            plain = {'name': self.generate_token_string()}
             data = {
-                'name': self.generate_token_string(),
+                'name': credential_hash(plain['name']),
                 'expire_date':
                     fields.Datetime.now() + timedelta(hours=expire_hours), }
             if not obj.refresh_token or both:
-                data['refresh_token'] = self.generate_token_string()
+                plain['refresh_token'] = self.generate_token_string()
+                data['refresh_token'] = \
+                    credential_hash(plain['refresh_token'])
                 data['refresh_token_expire_date'] = \
                     fields.Datetime.now() + timedelta(
                         hours=refresh_expire_hours)
             obj.write(data)
+        return plain
 
     @api.model
     def default_get(self, vals):
         expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_token_expire_hours'))
+        ).get_param(
+            'kw_api.kw_api_token_expire_hours', DEFAULT_TOKEN_EXPIRE_HOURS))
         refresh_expire_hours = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_refresh_token_expire_hours'))
+        ).get_param(
+            'kw_api.kw_api_refresh_token_expire_hours',
+            DEFAULT_REFRESH_TOKEN_EXPIRE_HOURS))
         res = super().default_get(vals)
         res['name'] = self.generate_token_string()
         res['expire_date'] = \
@@ -102,20 +120,26 @@ class Token(models.Model):
         res['refresh_token'] = self.generate_token_string()
         return res
 
-    def kw_api_get_record_value(self):
+    def kw_api_get_record_value(self, plain=None):
         self.ensure_one()
+        plain = plain or {}
         return {
-            'name': self.name,
+            'name': plain.get('name', self.name),
             'user_id': self.user_id.id,
             'expire_date': self.expire_date,
             'is_expired': self.is_expired,
-            'refresh_token': self.refresh_token,
+            'refresh_token': plain.get('refresh_token', self.refresh_token),
             'refresh_token_expire_date': self.refresh_token_expire_date,
             'is_refresh_token_expired': self.is_refresh_token_expired, }
 
-    @api.model
+    @api.model_create_multi
     def create(self, vals_list):
-        if bool(self.env['ir.config_parameter'].sudo().get_param(
-                'kw_api.kw_api_one_token_per_user')):
-            self.search([('user_id', '=', vals_list.get('user_id'))]).unlink()
+        one_token_per_user = str2bool(self.env['ir.config_parameter'].sudo(
+        ).get_param('kw_api.kw_api_one_token_per_user'))
+        for vals in vals_list:
+            for field_name in ('name', 'refresh_token'):
+                vals[field_name] = credential_hash(
+                    vals.get(field_name) or self.generate_token_string())
+            if one_token_per_user and vals.get('user_id'):
+                self.search([('user_id', '=', vals['user_id'])]).unlink()
         return super().create(vals_list)

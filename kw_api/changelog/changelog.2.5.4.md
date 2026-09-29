@@ -1,0 +1,2 @@
+- ResUsers instead User
+- Add new method which save 'api_key' so now self.assertTrue(key.api_key)

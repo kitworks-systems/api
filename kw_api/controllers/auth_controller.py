@@ -2,48 +2,74 @@ import logging
 
 import odoo
 from odoo import http, _
+from odoo.exceptions import AccessDenied
 from odoo.http import request
 
-from .controller_base import kw_api_wrapper, KwApiError, kw_api_route
+from ..core.dispatcher import kw_api_route
+from ..core.exceptions import KwApiError
 
 _logger = logging.getLogger(__name__)
 
 
 class AuthController(http.Controller):
 
-    @kw_api_route(
-        route=['/kw_api/auth/token'], methods=['POST'], )
-    @kw_api_wrapper(token=False, paginate=False, get_json=True, )
-    def kw_api_auth_token_post(self, kw_api, **kw):
-        login = kw_api.get_data_param_by_name('login', str)
-        user = request.env['res.users'].sudo().search([
-            ('login', '=', login)], limit=1)
-        if not user:
-            raise KwApiError('auth_error', 'Wrong login / password',
-                             'wrong login {}'.format(login))
-        password = kw_api.get_data_param_by_name('password', str)
-        db = request.env.cr.dbname
+    @kw_api_route(route=['/kw_api/auth/token'], methods=['POST'],
+                  kw_log_body=False, )
+    def kw_api_auth_token_post(self, ctx, **kw):
+        login = ctx.get_data_param_by_name('login', str)
+        password = ctx.get_data_param_by_name('password', str)
+        users = request.env['res.users'].sudo()
+        user = users.search([('login', '=', login)], limit=1)
         try:
-            request.env['res.users'].sudo().check(db, user.id, password)
+            with users._assert_can_auth(user=login):
+                if not user or not user.active or not password:
+                    # kw: priv __obj__ use, revisit if core adds dummy_verify
+                    # odoo core's CryptContext wrapper (res_users.py)
+                    # only proxies hash/identify/verify/
+                    # verify_and_update, omitting passlib's
+                    # dummy_verify (needed here for a constant-time
+                    # check on missing login/password); getattr falls
+                    # back to the context itself because odoo's own
+                    # test harness (odoo/tests/common.py) patches
+                    # _crypt_context to return a raw passlib
+                    # CryptContext, which has no __obj__
+                    crypt_context = users._crypt_context()
+                    raw_crypt_context = getattr(
+                        crypt_context, '__obj__', crypt_context)
+                    raw_crypt_context.dummy_verify()
+                    raise AccessDenied()
+                credential = {
+                    'login': user.login, 'password': password,
+                    'type': 'password', }
+                user.with_user(user)._check_credentials(
+                    credential, {'interactive': False})
+        except AccessDenied as e:
+            raise KwApiError('auth_error', 'Wrong login / password', e)
         except Exception as e:
-            raise KwApiError('auth_error', 'Wrong phone / password', e)
+            _logger.warning(
+                'Unexpected error during authentication for login %r',
+                login, exc_info=True)
+            raise KwApiError('auth_error', 'Wrong login / password', e)
         env = odoo.api.Environment(
             request.env.cr, user.id, request.env.context)
-        env['res.users.log'].create({})
+        env['res.users.log'].sudo().create({})
         token = request.env['kw.api.token'].sudo().create({'user_id': user.id})
-        token.update_token(both=True)
-        return kw_api.data_response(token.kw_api_get_record_value())
+        plain = token.update_token(both=True)
+        return ctx.response.ok(token.kw_api_get_record_value(plain=plain))
 
-    @kw_api_route(route='/kw_api/auth/token/refresh', methods=['POST'], )
-    @kw_api_wrapper(token=False, paginate=False, get_json=True, )
-    def kw_api_auth_token_refresh_post(self, kw_api, **kw):
-        token = kw_api.get_data_param_by_name('refreshToken', str)
+    @kw_api_route(route='/kw_api/auth/token/refresh', methods=['POST'],
+                  kw_log_body=False, )
+    def kw_api_auth_token_refresh_post(self, ctx, **kw):
+        refresh_token = ctx.get_data_param_by_name('refreshToken', str)
         token = request.env['kw.api.token'].sudo(
-            ).refresh_token_by_refresh_token(token)
-        return kw_api.data_response(token.kw_api_get_record_value())
+        ).get_by_refresh_token(refresh_token)
+        plain = token.update_token(both=True)
+        return ctx.response.ok(token.kw_api_get_record_value(plain=plain))
 
-    @kw_api_route(route='/kw_api/auth/token', methods=['DELETE'], )
-    @kw_api_wrapper(token=True, paginate=False, get_json=True, )
-    def kw_api_auth_token_delete(self, kw_api, **kw):
-        kw_api.token.unlink()
-        return kw_api.ok_response(msg=_('Token has been successfully deleted'))
+    @kw_api_route(route='/kw_api/auth/token', methods=['DELETE'],
+                  kw_token=True, )
+    def kw_api_auth_token_delete(self, ctx, **kw):
+        ctx.auth.token.unlink()
+        return ctx.response.ok({
+            'code': '',
+            'message': _('Token has been successfully deleted')})

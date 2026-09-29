@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="kw_http_request_log_source_form_view" model="ir.ui.view">
+        <field name="name">kw.http.request.log.source.form (kw_api)</field>
+        <field name="model">kw.http.request.log.source</field>
+        <field name="inherit_id"
+               ref="kw_http_request_log.kw_http_request_log_source_form_view"/>
+        <field name="arch" type="xml">
+            <group position="after">
+                <group string="Rate limit">
+                    <field name="rate_limit_per_minute"/>
+                </group>
+                <group string="Error alerts">
+                    <field name="alert_on_error"/>
+                    <field name="alert_min_code"
+                           invisible="not alert_on_error"/>
+                    <field name="alert_user_ids" widget="many2many_tags"
+                           invisible="not alert_on_error"/>
+                    <field name="alert_throttle_minutes"
+                           invisible="not alert_on_error"/>
+                </group>
+            </group>
+        </field>
+    </record>
+
+    <record id="kw_http_request_log_tree_view" model="ir.ui.view">
+        <field name="name">kw.http.request.log.list (kw_api)</field>
+        <field name="model">kw.http.request.log</field>
+        <field name="inherit_id"
+               ref="kw_http_request_log.kw_http_request_log_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="code" position="after">
+                <field name="login" optional="show"/>
+                <field name="ip" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>

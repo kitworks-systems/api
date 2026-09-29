@@ -22,9 +22,8 @@
             <form name="API-key configuration.">
                 <header>
                     <button class="btn btn-primary float-right"
-                            invisible="api_key == False"
-                            name="update_api_key"
-                            string="Update API-key"
+                            name="action_generate_api_key"
+                            string="Generate / Regenerate API-key"
                             type="object"/>
                 </header>
                 <sheet>
@@ -33,13 +32,14 @@
                             <field name="name"/>
                             <field name="code"/>
                             <field name="is_ip_required"/>
+                            <field name="rate_limit_per_minute"/>
                         </group>
                         <group>
                             <field name="write_date"/>
                             <field name="write_uid"/>
                         </group>
                     </group>
-                    <field name="api_key" widget="CopyClipboardText"/>
+                    <field name="api_key" widget="CopyClipboardChar"/>
                     <notebook>
                         <page string="Description">
                             <field name="description"/>
