@@ -38,10 +38,12 @@ class ApiKey(models.Model):
     _sql_constraints = [
         ('api_key_uniq', 'UNIQUE(api_key)', _('API-key must be unique'))]
 
-    @api.model
-    def create(self, vals):
-        vals['api_key'] = secrets.token_urlsafe(120)
-        return super(ApiKey, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        vals_list = [
+            dict(vals, api_key=secrets.token_urlsafe(120))
+            for vals in vals_list]
+        return super().create(vals_list)
 
     def update_api_key(self):
         self.ensure_one()

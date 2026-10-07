@@ -152,6 +152,29 @@ class CustomEndpoint(models.Model):
                 for f in self.field_ids.filtered_domain(
                 [('is_changeable', '=', True)], )]
 
+    def api_get_obj(self, model, obj_id):
+        """Return the one record of ``model`` that ``obj_id`` resolves to.
+
+        The ``model_id_field`` match, restricted by ``self.domain`` when
+        it is set. Returns an empty recordset when nothing matches, and
+        None when the search could not be made at all - a domain that
+        will not evaluate, a field the model does not have, a value the
+        column will not take. The savepoint is what leaves the cursor
+        usable after a failure at SQL level.
+        """
+        self.ensure_one()
+        try:
+            with model.env.cr.savepoint():
+                domain = [(self.model_id_field, '=', obj_id)]
+                if self.domain:
+                    domain = AND([domain, safe_eval(self.domain)])
+                return model.search(domain, limit=1)
+        except Exception as e:
+            _logger.warning(
+                'Endpoint %s: cannot resolve id %s: %s',
+                self.api_name, obj_id, e)
+            return None
+
     def api_get_data(self, rec, **kw):
         if self.domain:
             domain = safe_eval(self.domain)
@@ -266,10 +289,15 @@ class CustomEndpoint(models.Model):
             kw_api.paginate = self.is_paginated
             return self.data_response(kw_api, obj_ids, **kw)
 
-        obj_id = self.env[self.model_id.model].with_user(kw.get(
+        model = self.env[self.model_id.model].with_user(kw.get(
             'user',
             SUPERUSER_ID
-        )).search([(self.model_id_field, '=', obj_id), ], limit=1)
+        ))
+        obj_id = self.api_get_obj(model, obj_id)
+        if obj_id is None:
+            return kw_api.response(
+                code=400, error='Wrong Settings', data={'error': {
+                    'code': '400', 'message': 'Wrong Settings'}}, )
         if not obj_id:
             return kw_api.response(
                 code=400, error='Wrong ID', data={'error': {
@@ -344,6 +372,7 @@ class CustomEndpoint(models.Model):
                 domain.append((s_field_name, '=', v))
         return domain
 
+    # pylint: disable=too-many-return-statements
     def change(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
         m = self.env[self.model_id.model].sudo()
@@ -360,10 +389,18 @@ class CustomEndpoint(models.Model):
             self.api_get_inbound_field_pairs(m))
         data = self.env['kw.api.alien'].prepare_inbound_x2many_data(
             self.model_id.model, data)
+        if obj_id:
+            obj_id = self.api_get_obj(m, obj_id)
+            if obj_id is None:
+                return kw_api.response(
+                    code=400, error='Wrong Settings', data={'error': {
+                        'code': '400', 'message': 'Wrong Settings'}}, )
+            if not obj_id:
+                return kw_api.response(
+                    code=400, error='Wrong ID', data={'error': {
+                        'code': '400', 'message': 'Wrong ID'}}, )
         try:
             if obj_id:
-                obj_id = m.search(
-                    [(self.model_id_field, '=', obj_id)], limit=1)
                 obj_id.write(data)
             else:
                 obj_id = m.create(data)
@@ -385,12 +422,20 @@ class CustomEndpoint(models.Model):
     def delete(self, kw_api, obj_id=False, **kw):
         self.ensure_one()
         m = self.env[self.model_id.model].sudo()
+        if obj_id and self.kind != 'function':
+            obj_id = self.api_get_obj(m, obj_id)
+            if obj_id is None:
+                return kw_api.response(
+                    code=400, error='Wrong Settings', data={'error': {
+                        'code': '400', 'message': 'Wrong Settings'}}, )
+        if not obj_id:
+            return kw_api.response(
+                code=400, error='Wrong ID', data={'error': {
+                    'code': '400', 'message': 'Wrong ID'}}, )
         # run function
         if self.kind == 'function':
             return self.response(kw_api, obj_id, **kw)
         try:
-            obj_id = m.search(
-                [(self.model_id_field, '=', obj_id)], limit=1)
             obj_id.unlink()
         except ForeignKeyViolation as e:
             # NOTE: Rollback here is neccessary to avoid transaction lock after

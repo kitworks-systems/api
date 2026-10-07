@@ -1,6 +1,6 @@
 {
     'name': 'Custom API controller',
-    'version': '17.0.1.7.3',
+    'version': '17.0.1.8.0',
     'license': 'LGPL-3',
     'category': 'Extra Tools',
 

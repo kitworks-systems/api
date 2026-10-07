@@ -109,9 +109,11 @@ class Token(models.Model):
             'refresh_token_expire_date': self.refresh_token_expire_date,
             'is_refresh_token_expired': self.is_refresh_token_expired, }
 
-    @api.model
+    @api.model_create_multi
     def create(self, vals_list):
-        if bool(self.env['ir.config_parameter'].sudo().get_param(
-                'kw_api.kw_api_one_token_per_user')):
-            self.search([('user_id', '=', vals_list.get('user_id'))]).unlink()
+        one_token_per_user = bool(self.env['ir.config_parameter'].sudo(
+        ).get_param('kw_api.kw_api_one_token_per_user'))
+        for vals in vals_list:
+            if one_token_per_user and vals.get('user_id'):
+                self.search([('user_id', '=', vals['user_id'])]).unlink()
         return super().create(vals_list)
