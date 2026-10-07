@@ -1,0 +1,1 @@
+- added a test pinning that creating an API key stores no key material

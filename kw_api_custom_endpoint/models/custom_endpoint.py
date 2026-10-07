@@ -700,6 +700,26 @@ class CustomEndpoint(models.Model):
                 f'Required parameters are missing: {missing_fields}',
             )
 
+    def _kw_resolve_by_id(self, model, obj_id):
+        """Return the record a by-id request targets, as found by the
+        by-id condition and the endpoint domain together, or an empty
+        recordset when the two admit nothing.
+
+        Raises KwApiError('endpoint_error') when the endpoint domain
+        cannot be turned into a query.
+        """
+        self.ensure_one()
+        self_domain = self.get_own_domain()
+        try:
+            return model.search(
+                [(self.model_id_field, '=', obj_id)] + self_domain, limit=1)
+        except (ValueError, TypeError) as e:
+            _logger.warning(
+                'Endpoint %s: cannot resolve id %s: %s',
+                self.api_name, obj_id, e)
+            raise KwApiError(
+                'endpoint_error', 'Endpoint domain is invalid', str(e))
+
     def response(self, ctx, obj_id=False, **kw):
         self.ensure_one()
         self._kw_assert_required_params(kw)
@@ -750,8 +770,8 @@ class CustomEndpoint(models.Model):
             return self.data_response(
                 ctx, obj_ids, total_elements=total_elements, **kw)
 
-        obj_id = self.env[self.model_id.model].with_user(api_user).search(
-            [(self.model_id_field, '=', obj_id), ], limit=1)
+        obj_id = self._kw_resolve_by_id(
+            self.env[self.model_id.model].with_user(api_user), obj_id)
         if not obj_id:
             raise KwApiError('data_error', 'Wrong ID')
 
@@ -829,12 +849,13 @@ class CustomEndpoint(models.Model):
         self._kw_assert_required_params(kw)
         if self.kind == 'code':
             return self._exec_code_snippet(ctx, obj_id=obj_id, **kw)
+        if not obj_id:
+            raise KwApiError('data_error', 'Wrong ID')
         if self.kind == 'function':
             return self.response(ctx, obj_id, **kw)
         m = self.env[self.model_id.model].with_user(self.api_user_id(ctx))
         try:
-            obj_id = m.search(
-                [(self.model_id_field, '=', obj_id)], limit=1)
+            obj_id = self._kw_resolve_by_id(m, obj_id)
             if not obj_id:
                 raise KwApiError('data_error', 'Wrong ID')
             obj_id.unlink()
