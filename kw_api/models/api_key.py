@@ -1,7 +1,7 @@
 import logging
 import secrets
 
-from odoo import models, fields, api, _
+from odoo import models, fields, _
 
 from ..tools import credential_hash
 
@@ -49,12 +49,6 @@ class ApiKey(models.Model):
     @staticmethod
     def _key_preview(plain):
         return '{}...{}'.format(plain[:4], plain[-4:])
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            vals['api_key'] = secrets.token_urlsafe(120)
-        return super().create(vals_list)
 
     def _generate_api_key(self):
         self.ensure_one()

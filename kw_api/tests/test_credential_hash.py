@@ -54,8 +54,7 @@ class TestCredentialHash(TransactionCase):
             'name': 'test key', 'code': 'test_key',
             'is_ip_required': False})
         self.assertFalse(key.api_key_hash)
-        self.assertTrue(key.api_key)
-        # self.assertFalse(key.api_key)
+        self.assertFalse(key.api_key)
         key.action_generate_api_key()
         self.assertEqual(len(key.api_key_hash), 64)
         self.assertIn('...', key.api_key)
