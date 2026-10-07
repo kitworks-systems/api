@@ -17,9 +17,13 @@ Each ``kw.api.custom.endpoint`` has a ``kind``:
 - ``fields`` (default) - standard list/get/create/update/delete over
   ``model_id``, driven by ``field_ids`` (outbound/inbound field
   mapping), an optional base ``domain`` (safe-eval'd and AND-ed with
-  any client search filters) and ``model_id_field`` (the field used to
-  look records up by the URL id, ``id`` by default; only ``integer``
-  or ``char`` fields are accepted).
+  any client search filters, and with the id lookup too: GET, POST and
+  DELETE on an id the domain does not admit answer ``400 data_error``
+  / "Wrong ID", and a ``domain`` that cannot be evaluated or turned
+  into a query answers ``400 endpoint_error`` / "Endpoint domain is
+  invalid") and ``model_id_field`` (the field used to look records up
+  by the URL id, ``id`` by default; only ``integer`` or ``char``
+  fields are accepted).
 - ``function`` - every verb (GET list/get, POST create/update, DELETE)
   is forwarded to a single Python method named in
   ``response_function``, called on ``model_id`` as the resolved API
@@ -57,6 +61,11 @@ Operations and flags
   id and DELETE; a disabled operation returns ``403 forbidden``
   before the endpoint logic runs. List and get default to enabled,
   create/update/delete default to disabled.
+- DELETE always addresses one record: without an id it is refused with
+  ``400 data_error`` / "Wrong ID" on ``fields`` and ``function`` kind
+  endpoints, so no ``response_function`` runs either. A ``code``
+  endpoint still gets its snippet executed with an empty ``obj_id``
+  and decides for itself.
 - ``is_paginated`` (default enabled) wraps list responses in the
   pagination envelope described below. When disabled, the response is
   ``{'content': ..., 'code': '200'}``; if the (unpaginated) result set
