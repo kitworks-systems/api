@@ -30,7 +30,7 @@ class TestOpenAPISpec(HttpCase):
             'is_update_enabled': True,
             'is_delete_enabled': True,
             'is_api_key_required': False,
-            'is_token_required': True,
+            'is_token_required': True,  # nosec B105
         })
 
         # Authenticate for HTTP tests

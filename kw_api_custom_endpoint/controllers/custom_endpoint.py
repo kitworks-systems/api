@@ -24,6 +24,8 @@ class CustomEndpointController(http.Controller):
                 code=404, error='404: Not Found', data={'error': {
                     'code': '404', 'message': '404: Not Found'}}, )
 
+        kw_api = KwApi(**endpoint.kwapi_params())
+
         # check id_field is integer then use integer else string
         model_id_field_rec = request.env['ir.model.fields'].sudo().search(
             [('model', '=', endpoint.model_id.model),
@@ -31,55 +33,54 @@ class CustomEndpointController(http.Controller):
         if model_id_field_rec.ttype == 'integer':
             obj_id = int(obj_id)
         elif model_id_field_rec.ttype != 'char':
-            return KwApi().response(
+            return kw_api.response(
                 code=404,
                 error='404: Not Found',
                 data={'error': {'code': '404', 'message': '404: Not Found'}})
 
-        kw_api = KwApi(**endpoint.kwapi_params())
         kw = dict(kw, request_method=request.httprequest.method)
 
         if endpoint.is_api_key_required:
             api_key_p = request.env['kw.api.key'].sudo().get_api_key()
             if not api_key_p['allowed_api_key_ip']:
-                return KwApi().response(
+                return kw_api.response(
                     code=403, error='403: Wrong API key', data={'error': {
                         'code': '403', 'message': '403: Wrong API key'}}, )
 
         if endpoint.is_token_required:
             if not kw_api.token:
-                return KwApi().response(
+                return kw_api.response(
                     code=403, error='403: Missed true token', data={'error': {
                         'code': '403', 'message': '403: Missed true token'}}, )
             if kw_api.token and kw_api.token.is_expired:
-                return KwApi().response(
+                return kw_api.response(
                     code=403, error='403: Token is expired', data={'error': {
                         'code': '403', 'message': '403: Token is expired'}}, )
 
         if request.httprequest.method == 'POST':
             if obj_id and not endpoint.is_update_enabled:
-                return KwApi().response(
+                return kw_api.response(
                     code=403, error='403: Update forbidden', data={'error': {
                         'code': '403', 'message': '403: Update forbidden'}}, )
             if not obj_id and not endpoint.is_create_enabled:
-                return KwApi().response(
+                return kw_api.response(
                     code=403, error='403: Create forbidden', data={'error': {
                         'code': '403', 'message': '403: Create forbidden'}}, )
             return endpoint.change(kw_api=kw_api, obj_id=obj_id, **kw)
 
         if request.httprequest.method == 'DELETE':
-            if obj_id and not endpoint.is_delete_enabled:
-                return KwApi().response(
+            if not endpoint.is_delete_enabled:
+                return kw_api.response(
                     code=403, error='403: Delete forbidden', data={'error': {
                         'code': '403', 'message': '403: Delete forbidden'}}, )
             return endpoint.delete(kw_api=kw_api, obj_id=obj_id, **kw)
 
         if obj_id and not endpoint.is_get_enabled:
-            return KwApi().response(
+            return kw_api.response(
                 code=403, error='403: Get forbidden', data={'error': {
                     'code': '403', 'message': '403: Get forbidden'}}, )
         if not obj_id and not endpoint.is_list_enabled:
-            return KwApi().response(
+            return kw_api.response(
                 code=403, error='403: List forbidden', data={'error': {
                     'code': '403', 'message': '403: List forbidden'}}, )
 
