@@ -1,6 +1,6 @@
 {
     'name': 'Kitworks API',
-    'version': '19.0.2.5.4',
+    'version': '19.0.2.6.0',
     'license': 'LGPL-3',
     'category': 'KW API',
 

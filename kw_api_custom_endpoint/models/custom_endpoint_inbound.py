@@ -313,8 +313,7 @@ class CustomEndpoint(models.Model):
             self.api_get_inbound_field_pairs(m))
         try:
             if obj_id:
-                obj_id = m.search(
-                    [(self.model_id_field, '=', obj_id)], limit=1)
+                obj_id = self._kw_resolve_by_id(m, obj_id)
                 if not obj_id:
                     raise KwApiError('data_error', 'Wrong ID')
                 data = self._kw_prepare_inbound_data(m, data, target=obj_id)

@@ -1,3 +1,4 @@
+from . import test_by_id_domain
 from . import test_internal_error_format
 from . import test_malformed_request_inputs
 from . import test_pagination_malformed_params
