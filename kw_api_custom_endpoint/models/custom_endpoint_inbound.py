@@ -325,20 +325,20 @@ class CustomEndpoint(models.Model):
         except KwApiError:
             raise
         except ValidationError as e:
-            self._cr.rollback()
+            self.env.cr.rollback()
             raise KwApiError(
                 'validation_error', str(e), http_status=422) from e
         except NotNullViolation as e:
-            self._cr.rollback()
+            self.env.cr.rollback()
             col = getattr(getattr(e, 'diag', None), 'column_name', None)
             msg = 'Missing required field: %s' % col if col else str(e)
             raise KwApiError(
                 'validation_error', msg, str(e), http_status=422) from e
         except psycopg2.IntegrityError as e:
-            self._cr.rollback()
+            self.env.cr.rollback()
             raise KwApiError('data_error', 'Data integrity error', str(e))
         except Exception as e:
-            self._cr.rollback()
+            self.env.cr.rollback()
             raise KwApiError(
                 'data_error', 'Unexpected error while saving data', str(e))
         return self.data_response(ctx, obj_id, paginate=False)

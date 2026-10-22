@@ -54,7 +54,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
 msgid ""
 "<code>time</code>, <code>datetime</code>, <code>dateutil</code>, "
-"<code>pytz</code>: useful Python libraries"
+"<code>timezone</code> (zoneinfo.ZoneInfo): useful Python libraries"
 msgstr ""
 
 #. module: kw_api_custom_endpoint
@@ -289,10 +289,14 @@ msgstr "Останнє оновлення на"
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__model_id
-#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__model_model
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__model_id
 msgid "Model"
 msgstr "Модель"
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__model_model
+msgid "Model Name"
+msgstr "Назва моделі"
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__model_field_id

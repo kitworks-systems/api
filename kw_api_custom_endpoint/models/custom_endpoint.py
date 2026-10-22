@@ -1,24 +1,23 @@
 # pylint: disable=too-many-lines
 
-import base64
 import json
 import logging
 import math
 import re
+from zoneinfo import ZoneInfo
 
 from psycopg2.errors import ForeignKeyViolation
 from html2text import html2text
 
-from odoo import models, fields, api, _, SUPERUSER_ID
+from odoo import models, fields, api, SUPERUSER_ID
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.osv.expression import AND
+from odoo.fields import Domain
 from odoo.tools import format_datetime
 
 from odoo.tools.safe_eval import safe_eval
 from odoo.tools.safe_eval import time as safe_eval_time
 from odoo.tools.safe_eval import datetime as safe_eval_datetime
 from odoo.tools.safe_eval import dateutil as safe_eval_dateutil
-from odoo.tools.safe_eval import pytz as safe_eval_pytz
 from odoo.tools.safe_eval import json as safe_eval_json
 
 from odoo.addons.base.models.res_partner import _tz_get
@@ -71,6 +70,9 @@ class CustomEndpoint(models.Model):
     _name = 'kw.api.custom.endpoint'
     _inherit = ['kw.http.request.log.source.mixin', ]
     _description = 'API custom endpoint'
+    # the delegated log source is created with sudo by the mixin, access
+    # is governed by the endpoint ACL only (same as mail.alias.mixin)
+    _check_inherits_access = False
 
     name = fields.Char(
         required=True, )
@@ -86,7 +88,7 @@ class CustomEndpoint(models.Model):
         groups='base.group_system',
         help='Python code executed with safe_eval for "Code" endpoints. '
              'Available: env, model, endpoint, ctx, data, params, obj_id, '
-             'request_method, json, time, datetime, dateutil, pytz, '
+             'request_method, json, time, datetime, dateutil, timezone, '
              'KwApiError, UserError. Assign a dict to the "result" '
              'variable: {"payload": ..., "status_code": 200}.')
     is_paginated = fields.Boolean(
@@ -166,29 +168,31 @@ class CustomEndpoint(models.Model):
                 continue
             if not ROUTE_PATH_RE.match(path):
                 raise ValidationError(
-                    _('Route path must start with "/" and contain only '
-                      'letters, digits, "_" and "-" in each '
-                      '"/"-separated segment (no dynamic converters, no '
-                      'trailing or repeated slashes)'))
+                    self.env._(
+                        'Route path must start with "/" and contain only '
+                        'letters, digits, "_" and "-" in each '
+                        '"/"-separated segment (no dynamic converters, no '
+                        'trailing or repeated slashes)'))
             if any(path == p or path.startswith(p + '/')
                    for p in FORBIDDEN_ROUTE_PREFIXES):
                 raise ValidationError(
-                    _('Route path must not start with %s')
-                    % ', '.join(FORBIDDEN_ROUTE_PREFIXES))
+                    self.env._(
+                        'Route path must not start with %s',
+                        ', '.join(FORBIDDEN_ROUTE_PREFIXES)))
 
     def _kw_api_invalidate_routing(self):
-        self.env.registry.clear_cache('routing')
+        self.env.transaction.invalidate_ormcache('routing')
 
     def _kw_check_security_field_access(self, vals_list):
         if self.env.user.has_group('base.group_system'):
             return
         for vals in vals_list:
             if _kw_has_meaningful_value(vals.get('code_snippet')):
-                raise AccessError(_(
+                raise AccessError(self.env._(
                     'Only System administrators can set the code '
                     'snippet of a custom endpoint.'))
             if 'respect_acl' in vals or 'run_as_user_id' in vals:
-                raise AccessError(_(
+                raise AccessError(self.env._(
                     'Only System administrators can change the '
                     'security settings (Respect ACL / Run as user) of '
                     'a custom endpoint.'))
@@ -227,10 +231,11 @@ class CustomEndpoint(models.Model):
                 schema = json.loads(obj.request_schema)
             except ValueError as e:
                 raise ValidationError(
-                    _('Request schema is not valid JSON: %s') % e) from e
+                    self.env._('Request schema is not valid JSON: %s', e),
+                ) from e
             if not isinstance(schema, dict):
                 raise ValidationError(
-                    _('Request schema must be a JSON object'))
+                    self.env._('Request schema must be a JSON object'))
 
     def validate_request_body(self, ctx):
         self.ensure_one()
@@ -245,7 +250,7 @@ class CustomEndpoint(models.Model):
     domain = fields.Char()
 
     model_model = fields.Char(
-        related='model_id.model', )
+        string='Model Name', related='model_id.model', )
     response_function = fields.Char()
 
     force_response_tz = fields.Selection(
@@ -326,7 +331,7 @@ class CustomEndpoint(models.Model):
         attachment = self.env['ir.attachment'].sudo().create({
             'name': 'kw_api_endpoints_export.json',
             'type': 'binary',
-            'datas': base64.b64encode(payload.encode('utf-8')),
+            'raw': payload.encode('utf-8'),
             'mimetype': 'application/json',
             'res_model': self._name,
             'res_id': self[0].id,
@@ -409,7 +414,7 @@ class CustomEndpoint(models.Model):
                 'Import of endpoint %s: %s was dropped, only System '
                 'administrators can import it.', api_name, label)
             # important for test test_restricted_key_present_is_wiped_
-            # for_non_system_importer in odoo 19.0
+            # for_non_system_importer (since odoo 19.0)
             return _KW_IMPORT_OMIT
         return value
 
@@ -510,13 +515,14 @@ class CustomEndpoint(models.Model):
                     [('model', '=', rec.model_id.model),
                      ('name', '=', rec.model_id_field)], limit=1)
                 if not model_id_field_rec:
-                    raise UserError(_('Model ID Field not found in Model'))
+                    raise UserError(
+                        self.env._('Model ID Field not found in Model'))
                 if model_id_field_rec.ttype not in ['integer', 'char']:
                     raise UserError(
-                        _('Model ID Field must be integer or char'))
+                        self.env._('Model ID Field must be integer or char'))
 
     def _compute_url(self):
-        burl = self.env['ir.config_parameter'].sudo().get_param('web.base.url')
+        burl = self.env['ir.config_parameter'].sudo().get_str('web.base.url')
         for obj in self:
             obj.url = f'{burl}/kw_api/custom/{obj.api_name}'
 
@@ -661,7 +667,7 @@ class CustomEndpoint(models.Model):
             'time': safe_eval_time,
             'datetime': safe_eval_datetime,
             'dateutil': safe_eval_dateutil,
-            'pytz': safe_eval_pytz,
+            'timezone': ZoneInfo,
             'KwApiError': KwApiError,
             'UserError': UserError,
             'result': {},
@@ -750,7 +756,7 @@ class CustomEndpoint(models.Model):
             if not domain:
                 domain = self_domain
             elif self_domain:
-                domain = AND([domain, self_domain])
+                domain = list(Domain.AND([domain, self_domain]))
 
             alien = self.env['kw.api.alien']
             model_name = self.model_id.model
@@ -866,13 +872,13 @@ class CustomEndpoint(models.Model):
                 raise KwApiError('data_error', 'Wrong ID')
             obj_id.unlink()
         except ForeignKeyViolation as e:
-            self._cr.rollback()
+            self.env.cr.rollback()
             raise KwApiError(
                 'data_error', 'ID is used from another model.', str(e))
         except KwApiError:
             raise
         except Exception as e:
-            self._cr.rollback()
+            self.env.cr.rollback()
             raise KwApiError('data_error', 'Wrong ID', str(e))
         return ctx.response.ok(
             {'message': f'Object {obj_id} was deleted'})
@@ -908,7 +914,7 @@ class CustomEndpointField(models.Model):
     ttype = fields.Selection(
         string='Field Type', related='model_field_id.ttype', )
     relation = fields.Char(
-        comodel_name='ir.model', related='model_field_id.relation', )
+        related='model_field_id.relation', )
     data_endpoint_id = fields.Many2one(
         comodel_name='kw.api.custom.endpoint',
         domain="[('model_id.model', '=', relation)]")
@@ -967,7 +973,7 @@ class CustomEndpointField(models.Model):
     default_value_datetime = fields.Datetime(string='Default Value (datetime)')
     default_value_selection_id = fields.Many2one(
         comodel_name='ir.model.fields.selection',
-        string='Default Value',
+        string='Default Value (selection)',
         domain="[('field_id', '=', model_field_id)]",
     )
     default_value_many2one_id = fields.Many2oneReference(
@@ -979,7 +985,7 @@ class CustomEndpointField(models.Model):
     default_value_m2m_ids = fields.One2many(
         comodel_name='kw.api.custom.endpoint.field.default.m2m',
         inverse_name='field_id',
-        string='Default Value',
+        string='Default Value (records)',
     )
     relation_model_id = fields.Many2one(
         comodel_name='ir.model',
@@ -1055,29 +1061,27 @@ class CustomEndpointField(models.Model):
             if ttype == 'selection' and rec.default_value_selection_id:
                 if (rec.default_value_selection_id.field_id !=
                         rec.model_field_id):
-                    raise ValidationError(_(
-                        "The selected value does not belong to field %s."
-                    ) % rec.model_field_id.name)
+                    raise ValidationError(self.env._(
+                        "The selected value does not belong to field %s.",
+                        rec.model_field_id.name))
 
             if ttype == 'many2one' and rec.default_value_many2one_id:
                 comodel = rec.model_field_id.relation
                 if comodel and not self.env[comodel].browse(
                         rec.default_value_many2one_id
                 ).exists():
-                    raise ValidationError(_(
+                    raise ValidationError(self.env._(
                         "The record with ID %(record_id)s does "
-                        "not exist in model %(model)s."
-                    ) % {
-                        'record_id': rec.default_value_many2one_id,
-                        'model': comodel,
-                        })
+                        "not exist in model %(model)s.",
+                        record_id=rec.default_value_many2one_id,
+                        model=comodel))
 
     def _kw_check_eval_source_access(self, vals_list):
         if self.env.user.has_group('base.group_system'):
             return
         for vals in vals_list:
             if _kw_has_meaningful_value(vals.get('eval_source')):
-                raise AccessError(_(
+                raise AccessError(self.env._(
                     'Only System administrators can set the eval '
                     'source of a custom endpoint field.'))
 
@@ -1153,7 +1157,7 @@ class CustomEndpointField(models.Model):
                     'time': safe_eval_time,
                     'datetime': safe_eval_datetime,
                     'dateutil': safe_eval_dateutil,
-                    'pytz': safe_eval_pytz,
+                    'timezone': ZoneInfo,
                     'json': safe_eval_json,
                     'float_compare': fields.Float.compare,
                     'round': fields.Float.round,

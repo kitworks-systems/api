@@ -1,4 +1,3 @@
-import base64
 import logging
 
 from odoo import http
@@ -8,7 +7,6 @@ from odoo.http import request
 from ..core.auth import KwApiAuth
 from ..core.dispatcher import kw_api_route
 from ..core.exceptions import KwApiError
-from ..tools import str2bool
 
 _logger = logging.getLogger(__name__)
 
@@ -28,7 +26,7 @@ class AttachmentController(http.Controller):
 
     @kw_api_route(route=content_route, kw_get_json=False,
                   kw_log_source=ATTACHMENT_LOG_SOURCE, )
-    def content_image(self, ctx, model='ir.attachment', field='datas',
+    def content_image(self, ctx, model='ir.attachment', field='raw',
                       img_id=None, **kw):
         self.check_api_key(ctx)
         if model == 'ir.attachment':
@@ -55,9 +53,8 @@ class AttachmentController(http.Controller):
         self.check_api_key(ctx)
         file = ctx.get_param_by_name(kw, 'file')
         name = str(file.filename)
-        file = base64.b64encode(file.read())
         attachment = request.env['ir.attachment'].sudo().create({
-            'name': name, 'datas': file})
+            'name': name, 'raw': file.read()})
         file_url = request.httprequest.host_url[:-1] + attachment.local_url
         data = {'fileUrl': file_url, 'id': attachment.id,
                 'originalFileName': name, 'sizeKb': attachment.file_size, }
@@ -73,14 +70,17 @@ class AttachmentController(http.Controller):
             raise KwApiError(
                 'file_error', 'File with FileID is missing from the system')
         file_url = request.httprequest.host_url[:-1] + attachment.local_url
+        # kw: keeps the pre-20.0 wire format of fileData, which was
+        # str() of the base64 bytes, i.e. "b'<base64>'"
+        file_data = str(attachment.raw.to_base64().encode())
         return ctx.response.ok(
-            {'fileUrl': file_url, 'fileData': str(attachment.datas)})
+            {'fileUrl': file_url, 'fileData': file_data})
 
     @staticmethod
     def check_api_key(ctx):
-        api_key_attachment_required = str2bool(
-            request.env['ir.config_parameter'].sudo().get_param(
-                key='kw_api.kw_api_key_attachment_required'))
+        api_key_attachment_required = request.env[
+            'ir.config_parameter'].sudo().get_bool(
+                'kw_api.kw_api_key_attachment_required')
         if not api_key_attachment_required:
             return
         ctx.routing['kw_api_key'] = True

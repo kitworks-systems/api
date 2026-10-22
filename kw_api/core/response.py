@@ -7,7 +7,6 @@ from lxml import etree
 from odoo.http import Response
 from odoo.tools import json as json_tools
 
-from ..tools import str2bool
 
 XML_TAG_RE = re.compile(r'[^a-zA-Z0-9_.-]')
 
@@ -40,8 +39,8 @@ class KwApiResponse:
         self.env = env
         self.fmt = fmt if fmt in ('json', 'xml') else 'json'
 
-    def _param(self, key):
-        return self.env['ir.config_parameter'].sudo().get_param(key)
+    def _param_bool(self, key):
+        return self.env['ir.config_parameter'].sudo().get_bool(key)
 
     def _build(self, payload, status):
         if self.fmt == 'xml':
@@ -54,13 +53,13 @@ class KwApiResponse:
                 content_type='application/xml; charset=utf-8')
         body = json.dumps(
             payload, default=json_tools.json_default,
-            ensure_ascii=str2bool(self._param('kw_api.kw_api_ensure_ascii')))
+            ensure_ascii=self._param_bool('kw_api.kw_api_ensure_ascii'))
         return Response(
             body, status=status,
             content_type='application/json; charset=utf-8')
 
     def ok(self, data, status=200):
-        if str2bool(self._param('kw_api.kw_api_user_result_wrapper')):
+        if self._param_bool('kw_api.kw_api_user_result_wrapper'):
             data = {'result': data}
         return self._build(data, status)
 

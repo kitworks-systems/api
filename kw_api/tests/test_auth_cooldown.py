@@ -69,8 +69,8 @@ class TestAuthCooldown(HttpCase):
             headers={'Content-Type': 'application/json'})
 
     def test_cooldown_applies_equally_to_existing_and_missing_login(self):
-        self.icp.set_param('base.login_cooldown_after', '2')
-        self.icp.set_param('base.login_cooldown_duration', '60')
+        self.icp.set_int('base.login_cooldown_after', 2)
+        self.icp.set_int('base.login_cooldown_duration', 60)
         try:
             for dummy in range(2):
                 resp = self._post_json('/kw_api/auth/token', {
@@ -88,12 +88,12 @@ class TestAuthCooldown(HttpCase):
                 any('ignored' in message for message in cap_missing.output),
                 'cooldown must trigger for a login that does not exist')
         finally:
-            self.icp.set_param('base.login_cooldown_after', '5')
-            self.icp.set_param('base.login_cooldown_duration', '60')
+            self.icp.set_int('base.login_cooldown_after', 5)
+            self.icp.set_int('base.login_cooldown_duration', 60)
             self._reset_login_failures()
 
-        self.icp.set_param('base.login_cooldown_after', '2')
-        self.icp.set_param('base.login_cooldown_duration', '60')
+        self.icp.set_int('base.login_cooldown_after', 2)
+        self.icp.set_int('base.login_cooldown_duration', 60)
         try:
             for dummy in range(2):
                 resp = self._post_json('/kw_api/auth/token', {
@@ -112,6 +112,6 @@ class TestAuthCooldown(HttpCase):
                 'cooldown must trigger for an existing login the same way '
                 'as for a missing one')
         finally:
-            self.icp.set_param('base.login_cooldown_after', '5')
-            self.icp.set_param('base.login_cooldown_duration', '60')
+            self.icp.set_int('base.login_cooldown_after', 5)
+            self.icp.set_int('base.login_cooldown_duration', 60)
             self._reset_login_failures()

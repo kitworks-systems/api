@@ -1,7 +1,7 @@
 import logging
 
 import odoo
-from odoo import http, _
+from odoo import http
 from odoo.exceptions import AccessDenied
 from odoo.http import request
 
@@ -72,4 +72,5 @@ class AuthController(http.Controller):
         ctx.auth.token.unlink()
         return ctx.response.ok({
             'code': '',
-            'message': _('Token has been successfully deleted')})
+            'message': request.env._(
+                'Token has been successfully deleted')})

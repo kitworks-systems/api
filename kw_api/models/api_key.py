@@ -1,7 +1,7 @@
 import logging
 import secrets
 
-from odoo import models, fields, _
+from odoo import models, fields
 
 from ..tools import credential_hash
 
@@ -42,9 +42,10 @@ class ApiKey(models.Model):
         readonly=True, copy=False, index=True, )
     description = fields.Text()
 
-    _sql_constraints = [
-        ('api_key_hash_uniq', 'UNIQUE(api_key_hash)',
-         'API-key must be unique')]
+    _api_key_hash_uniq = models.Constraint(
+        'UNIQUE(api_key_hash)',
+        'API-key must be unique',
+    )
 
     @staticmethod
     def _key_preview(plain):
@@ -63,7 +64,7 @@ class ApiKey(models.Model):
         plain = self._generate_api_key()
         return {
             'type': 'ir.actions.act_window',
-            'name': _('API key'),
+            'name': self.env._('API key'),
             'res_model': 'kw.api.key.reveal',
             'view_mode': 'form',
             'target': 'new',

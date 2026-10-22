@@ -7,12 +7,12 @@
 
     'category': 'Hidden/Tests',
     'license': 'LGPL-3',
-    'version': '19.0.2.4.1',
+    'version': '20.0.2.4.1',
 
     'depends': ['kw_api_custom_endpoint'],
 
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
     ],
 
     'installable': True,

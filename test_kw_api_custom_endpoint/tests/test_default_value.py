@@ -13,7 +13,7 @@ class TestDefaultValue(HttpCase):
 
     def setUp(self):
         super().setUp()
-        self.env['ir.config_parameter'].sudo().set_param(
+        self.env['ir.config_parameter'].sudo().set_str(
             'web.base.url', self.base_url())
         self.Parent = self.env['kw.api.test.parent'].sudo()
         self.Category = self.env['kw.api.test.category'].sudo()

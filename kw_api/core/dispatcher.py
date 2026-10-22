@@ -6,7 +6,8 @@ from werkzeug.exceptions import HTTPException
 from odoo import http
 from odoo.exceptions import (
     AccessDenied, AccessError, MissingError, UserError, )
-from odoo.http import Dispatcher, Response
+from odoo.http import Response
+from odoo.http.dispatcher import Dispatcher
 
 from .auth import KwApiAuth
 from .context import KwApiContext, MASK, reject_reserved_query_params

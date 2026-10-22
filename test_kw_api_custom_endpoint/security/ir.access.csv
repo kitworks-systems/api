@@ -1,0 +1,11 @@
+id,name,model_id,group_id/id,operation,domain
+access_kw_api_test_compute,kw.api.test.compute,kw.api.test.compute,base.group_user,crud,
+access_kw_api_test_parent,kw.api.test.parent,kw.api.test.parent,base.group_user,crud,
+access_kw_api_test_line,kw.api.test.line,kw.api.test.line,base.group_user,crud,
+access_kw_api_test_tag,kw.api.test.tag,kw.api.test.tag,base.group_user,crud,
+access_kw_api_test_category,kw.api.test.category,kw.api.test.category,base.group_user,crud,
+access_kw_api_test_faulty,kw.api.test.faulty,kw.api.test.faulty,base.group_user,crud,
+access_kw_api_test_paginate,kw.api.test.paginate,kw.api.test.paginate,base.group_user,crud,
+access_kw_api_test_hooksearch,kw.api.test.hooksearch,kw.api.test.hooksearch,base.group_user,crud,
+access_kw_api_test_hookcount,kw.api.test.hookcount,kw.api.test.hookcount,base.group_user,crud,
+access_kw_api_test_binary,kw.api.test.binary,kw.api.test.binary,base.group_user,crud,

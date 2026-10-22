@@ -2,11 +2,11 @@ import json
 import logging
 from datetime import timedelta
 
-from odoo import fields, _
+from odoo import fields
 from odoo.addons.kw_mixin.models.datetime_extract import (
     mining_date, mining_datetime, )
 
-from ..tools import credential_hash, str2bool
+from ..tools import credential_hash
 from .auth import KwApiAuth
 from .exceptions import KwApiError
 from .logger import KwApiLogger
@@ -94,7 +94,8 @@ class KwApiContext:
         if max_length is not None and length is not None \
                 and length > max_length:
             raise KwApiError(
-                'request_error', _('Request body is too large'),
+                'request_error',
+                self.request.env._('Request body is too large'),
                 'content-length %s exceeds max_content_length %s' % (
                     length, max_length),
                 http_status=413)
@@ -125,7 +126,7 @@ class KwApiContext:
 
     def apply_lang(self):
         env = self.request.env
-        header_name = env['ir.config_parameter'].sudo().get_param(
+        header_name = env['ir.config_parameter'].sudo().get_str(
             'kw_api.kw_api_update_lang_param_name')
         if not header_name:
             return
@@ -137,9 +138,8 @@ class KwApiContext:
         if not lang:
             return
         self.request.update_context(lang=lang.code)
-        update_user_lang = str2bool(
-            env['ir.config_parameter'].sudo().get_param(
-                'kw_api.kw_api_update_lang_from_header'))
+        update_user_lang = env['ir.config_parameter'].sudo().get_bool(
+            'kw_api.kw_api_update_lang_from_header')
         if update_user_lang and self.auth.user \
                 and self.auth.user.lang != lang.code:
             self.auth.user.sudo().lang = lang.code
@@ -218,21 +218,23 @@ class KwApiContext:
                  ('create_date', '>=', since)] + extra_domain)
             if count > limit:
                 raise KwApiError(
-                    'rate_limit', _('Too Many Requests'),
+                    'rate_limit', self.request.env._('Too Many Requests'),
                     'rate limit exceeded', http_status=429)
 
     def require_token(self):
         if self.routing.get('kw_token') and not self.auth.is_token_valid:
             raise KwApiError(
-                'auth_error', _('No token were given or given wrong one'),
+                'auth_error',
+                self.request.env._('No token were given or given wrong one'),
                 'not token or wrong', http_status=401)
 
     def require_api_key(self):
         if self.routing.get('kw_api_key') and not self.auth.is_api_key_valid:
             raise KwApiError(
                 'auth_error',
-                _('No API-key were given or given wrong one '
-                  'or not allowed request source ip'),
+                self.request.env._(
+                    'No API-key were given or given wrong one '
+                    'or not allowed request source ip'),
                 'not api-key or wrong or not allowed ip', http_status=401)
 
     @staticmethod

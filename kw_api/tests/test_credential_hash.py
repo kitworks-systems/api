@@ -75,8 +75,8 @@ class TestAuthWire(HttpCase):
 
     def setUp(self):
         super().setUp()
-        self.env['ir.config_parameter'].sudo().set_param(
-            'kw_api.kw_api_is_log_enabled', '0')
+        self.env['ir.config_parameter'].sudo().set_bool(
+            'kw_api.kw_api_is_log_enabled', False)
         self.password = 'Password123!'  # nosec B105
         self.user = self.env['res.users'].sudo().create({
             'name': 'API Wire User',

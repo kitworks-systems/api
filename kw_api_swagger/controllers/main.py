@@ -2,8 +2,7 @@
 import logging
 
 import json
-from odoo import _, http
-from odoo.addons.kw_api.tools import str2bool
+from odoo import http
 from odoo.exceptions import AccessError
 from odoo.addons.kw_api_custom_endpoint.models.custom_endpoint import (
     OPERATOR_MAP, SPECIAL_OPERATOR_MAP, RELATION_TTYPES,
@@ -37,7 +36,7 @@ class SwaggerController(CustomEndpointController):
     @staticmethod
     def _check_swagger_access():
         if not request.env.user.has_group('kw_api.group_kw_api_user'):
-            raise AccessError(_(
+            raise AccessError(request.env._(
                 'You are not allowed to access the Swagger documentation.'))
 
     @http.route('/kw_api/swagger/', auth='user', website=True)
@@ -50,9 +49,9 @@ class SwaggerController(CustomEndpointController):
         self._check_swagger_access()
         icp = request.env['ir.config_parameter'].sudo()
         paths = {}
-        if str2bool(icp.get_param('kw_api_swagger.show_base_endpoints')):
+        if icp.get_bool('kw_api_swagger.show_base_endpoints'):
             paths.update(BASE_ENDPOINTS)
-        base_url = icp.get_param('web.base.url')
+        base_url = icp.get_str('web.base.url')
         endpoint_ids = request.env['kw.api.custom.endpoint'].sudo().search([])
         paths.update(self.get_custom_endpoint_paths(endpoint_ids))
         result = {

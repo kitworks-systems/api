@@ -73,7 +73,7 @@ class ApiAlien(models.AbstractModel):
             attachment = self.env['ir.attachment'].sudo().search(
                 domain, limit=1, order='create_date DESC')
             if attachment.file_size:
-                burl = self.env['ir.config_parameter'].sudo().get_param(
+                burl = self.env['ir.config_parameter'].sudo().get_str(
                     'web.base.url')
                 url = f'{burl}/kw_api/image/{rec._name}/{rec.id}/{field_name}'
             else:
@@ -85,8 +85,8 @@ class ApiAlien(models.AbstractModel):
                 f'{field_name}_file_size': attachment.file_size,
                 f'{field_name}_mimetype': attachment.mimetype, }
         if field.type in ['char', 'text']:
-            false_if_empty = bool(self.env['ir.config_parameter'].sudo(
-            ).get_param(key='kw_api.kw_api_use_false_if_empty'))
+            false_if_empty = self.env['ir.config_parameter'].sudo(
+            ).get_bool('kw_api.kw_api_use_false_if_empty')
             if not false_if_empty:
                 for item in res:
                     if not res[item]:

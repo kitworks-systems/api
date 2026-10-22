@@ -27,12 +27,10 @@ class TestComputeFieldEndpoint(HttpCase):
 
     def setUp(self):
         super().setUp()
-        self.env['ir.config_parameter'].sudo().set_param(
-            'kw_api.kw_api_is_log_enabled', '0'
-        )
-        self.env['ir.config_parameter'].sudo().set_param(
-            'web.base.url', self.base_url()
-        )
+        self.env['ir.config_parameter'].sudo().set_bool(
+            'kw_api.kw_api_is_log_enabled', False)
+        self.env['ir.config_parameter'].sudo().set_str(
+            'web.base.url', self.base_url())
         self.partner = self.env['res.partner'].sudo().create({
             'name': 'Compute Partner',
         })

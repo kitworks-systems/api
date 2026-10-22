@@ -23,8 +23,8 @@ class TestWireContract(TransactionCase):
         self.assertEqual(self._body(resp), {'id': 1, 'name': 'x'})
 
     def test_ok_with_result_wrapper(self):
-        self.env['ir.config_parameter'].sudo().set_param(
-            'kw_api.kw_api_user_result_wrapper', '1')
+        self.env['ir.config_parameter'].sudo().set_bool(
+            'kw_api.kw_api_user_result_wrapper', True)
         resp = self.response.ok({'id': 1})
         self.assertEqual(self._body(resp), {'result': {'id': 1}})
 

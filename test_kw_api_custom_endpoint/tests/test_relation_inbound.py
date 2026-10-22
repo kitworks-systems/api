@@ -8,7 +8,7 @@ class TestRelationInbound(HttpCase):
 
     def setUp(self):
         super().setUp()
-        self.env['ir.config_parameter'].sudo().set_param(
+        self.env['ir.config_parameter'].sudo().set_str(
             'web.base.url', self.base_url())
         self.Parent = self.env['kw.api.test.parent'].sudo()
         self.Line = self.env['kw.api.test.line'].sudo()

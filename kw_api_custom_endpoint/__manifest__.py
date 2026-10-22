@@ -1,6 +1,6 @@
 {
     'name': 'Custom API controller',
-    'version': '19.0.2.15.0',
+    'version': '20.0.2.15.0',
     'license': 'LGPL-3',
     'category': 'Extra Tools',
 
@@ -21,11 +21,11 @@
     },
 
     'data': [
-        'security/ir.model.access.csv',
-
         'views/api_key_views.xml',
         'views/custom_endpoint_views.xml',
         'wizards/import_wizard_views.xml',
+
+        'security/ir.access.csv',
     ],
 
     'installable': True,

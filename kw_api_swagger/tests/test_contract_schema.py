@@ -10,7 +10,7 @@ class TestContractSchema(HttpCase):
 
     def setUp(self):
         super().setUp()
-        self.base_url = self.env['ir.config_parameter'].sudo().get_param(
+        self.web_base_url = self.env['ir.config_parameter'].sudo().get_str(
             'web.base.url')
         self.partner_model = self.env['ir.model'].sudo().search(
             [('model', '=', 'res.partner')], limit=1)
@@ -24,7 +24,8 @@ class TestContractSchema(HttpCase):
         self.authenticate('admin', 'admin')
 
     def _spec(self):
-        resp = self.url_open('%s/kw_api/swagger/swagger.json' % self.base_url)
+        resp = self.url_open(
+            '%s/kw_api/swagger/swagger.json' % self.web_base_url)
         return json.loads(resp.content.decode('utf-8'))
 
     def _make(self, vals):

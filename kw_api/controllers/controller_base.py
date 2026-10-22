@@ -9,7 +9,8 @@ from psycopg2._psycopg import IntegrityError
 from odoo import fields, _, http
 from odoo.addons.kw_mixin.models.datetime_extract import (
     mining_date, mining_datetime, )
-from odoo.http import request, Response, Dispatcher
+from odoo.http import request, Response
+from odoo.http.dispatcher import Dispatcher
 from odoo.tools import json as json_tools
 
 _logger = logging.getLogger(__name__)
@@ -85,12 +86,12 @@ class KwApi:
             _logger.info('KwApi init: kw.api.log create Error: %s', e)
         else:
             # pylint: disable=E8102
-            request._cr.commit()
+            request.env.cr.commit()
 
         context = request.env.context.copy()
 
         update_lang = request.env['ir.config_parameter'].sudo(
-        ).get_param(key='kw_api.kw_api_update_lang_param_name')
+        ).get_str('kw_api.kw_api_update_lang_param_name')
 
         lang = None
         if update_lang:
@@ -125,10 +126,9 @@ class KwApi:
                         context.update({
                             'uid': self.token.user_id.id,
                             'partner_id': self.token.user_id.partner_id.id, })
-                        lang_update = bool(
-                            request.env['ir.config_parameter'].sudo(
-                            ).get_param(
-                                key='kw_api.kw_api_update_lang_from_header'))
+                        lang_update = request.env[
+                            'ir.config_parameter'].sudo().get_bool(
+                                'kw_api.kw_api_update_lang_from_header')
                         if lang and lang_update and \
                                 self.token.user_id.lang != lang.code:
                             self.token.user_id.lang = lang.code
@@ -159,8 +159,8 @@ class KwApi:
 
     def response(self, code=None, error=None, data=None, cors=None, ):
         error = error or self.error
-        ensure_ascii = bool(request.env['ir.config_parameter'].sudo(
-        ).get_param(key='kw_api.kw_api_ensure_ascii'))
+        ensure_ascii = request.env['ir.config_parameter'].sudo(
+        ).get_bool('kw_api.kw_api_ensure_ascii')
         response = json.dumps(
             obj={'result': data}, default=default, ensure_ascii=False)
         if not ensure_ascii:
@@ -174,8 +174,8 @@ class KwApi:
             self.log.code = code
         if self.request_type == 'json':
             return data
-        user_result_wrapper = bool(request.env['ir.config_parameter'].sudo(
-        ).get_param(key='kw_api.kw_api_user_result_wrapper'))
+        user_result_wrapper = request.env['ir.config_parameter'].sudo(
+        ).get_bool('kw_api.kw_api_user_result_wrapper')
         if user_result_wrapper:
             data = {'result': data}
         body = json.dumps(data, default=json_tools.json_default,
@@ -402,9 +402,7 @@ def kw_api_wrapper(token=True, api_key=False, paginate=False, get_json=True,
             try:
                 return func(kw_api=kw_api, *args, **kwargs)
             except IntegrityError as e:
-                # can't use the usual `http.request.env.cr` style,
-                # because `env` queries db and everything explodes
-                http.request._cr.rollback()
+                http.request.env.cr.rollback()
                 return kw_api.err_response_kw_error(e)
             except Exception as e:
                 _logger.warning(e)

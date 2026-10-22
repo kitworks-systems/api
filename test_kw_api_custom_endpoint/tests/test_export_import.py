@@ -1,4 +1,3 @@
-import base64
 import json
 
 from odoo.tests.common import TransactionCase
@@ -42,7 +41,7 @@ class TestExportImport(TransactionCase):
         action = records.action_export_json()
         attachment = self.env['ir.attachment'].browse(
             int(action['url'].split('/')[3].split('?')[0]))
-        return json.loads(base64.b64decode(attachment.datas).decode('utf-8'))
+        return json.loads(attachment.raw.decode('utf-8'))
 
     def test_export_shape(self):
         data = self._export(self.main_ep)

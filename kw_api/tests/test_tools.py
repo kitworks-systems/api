@@ -33,7 +33,9 @@ class TestDispatcherErrorFallbacks(TransactionCase):
 
     def _dispatcher(self):
         dispatcher = KwApiDispatcher.__new__(KwApiDispatcher)
-        dispatcher.request = SimpleNamespace(env=self.env)
+        # since 20.0 Dispatcher.request is a property over a weakref
+        request = SimpleNamespace(env=self.env)
+        dispatcher._request = lambda: request
         return dispatcher
 
     def test_kw_error_without_ctx_keeps_status(self):
@@ -43,8 +45,9 @@ class TestDispatcherErrorFallbacks(TransactionCase):
 
     def test_integrity_error_with_ctx_returns_400(self):
         dispatcher = self._dispatcher()
-        dispatcher.request = SimpleNamespace(env=SimpleNamespace(
+        request = SimpleNamespace(env=SimpleNamespace(
             cr=SimpleNamespace(rollback=lambda: None)))
+        dispatcher._request = lambda: request
         dispatcher.ctx = SimpleNamespace(
             logger=KwApiLogger(self.env, None),
             response=KwApiResponse(self.env))

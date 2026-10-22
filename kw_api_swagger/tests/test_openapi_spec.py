@@ -9,7 +9,7 @@ class TestOpenAPISpec(HttpCase):
 
     def setUp(self):
         super().setUp()
-        self.base_url = self.env['ir.config_parameter'].sudo().get_param(
+        self.web_base_url = self.env['ir.config_parameter'].sudo().get_str(
             'web.base.url'
         )
 
@@ -38,7 +38,7 @@ class TestOpenAPISpec(HttpCase):
 
     def _get_openapi_spec(self):
         """Helper method to fetch and parse OpenAPI spec"""
-        url = f'{self.base_url}/kw_api/swagger/swagger.json'
+        url = f'{self.web_base_url}/kw_api/swagger/swagger.json'
         response = self.url_open(url)
         return json.loads(response.content.decode('utf-8'))
 
@@ -59,8 +59,8 @@ class TestOpenAPISpec(HttpCase):
         self.assertNotIn('/kw_api/auth/token', spec['paths'])
 
     def test_base_endpoints_shown_when_enabled(self):
-        self.env['ir.config_parameter'].sudo().set_param(
-            'kw_api_swagger.show_base_endpoints', 'True')
+        self.env['ir.config_parameter'].sudo().set_bool(
+            'kw_api_swagger.show_base_endpoints', True)
         try:
             spec = self._get_openapi_spec()
             self.assertIn('/kw_api/auth/token', spec['paths'])
@@ -69,8 +69,8 @@ class TestOpenAPISpec(HttpCase):
             self.assertIn(
                 'post', spec['paths']['/kw_api/auth/token'])
         finally:
-            self.env['ir.config_parameter'].sudo().set_param(
-                'kw_api_swagger.show_base_endpoints', 'False')
+            self.env['ir.config_parameter'].sudo().set_bool(
+                'kw_api_swagger.show_base_endpoints', False)
 
     def test_openapi_version(self):
         """Test that OpenAPI version is 3.0.0"""
@@ -121,7 +121,7 @@ class TestOpenAPISpec(HttpCase):
         server = spec['servers'][0]
         self.assertIn('url', server, 'Server should contain URL')
         self.assertEqual(
-            server['url'], self.base_url,
+            server['url'], self.web_base_url,
             'Server URL should match base URL'
         )
 

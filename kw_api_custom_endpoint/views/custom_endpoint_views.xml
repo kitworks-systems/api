@@ -24,7 +24,7 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button class="oe_stat_button" icon="fa-sticky-note" invisible="logs_count == 0"
+                        <button class="oe_stat_button" icon="sticky_note_2" icon_class="oi-filled" invisible="logs_count == 0"
                                 name="action_view_logs" type="object">
                             <div class="o_stat_info">
                                 <field class="o_stat_value" name="logs_count"/>
@@ -214,8 +214,9 @@
                                             </code>
                                             ,
                                             <code>
-                                                pytz
+                                                timezone
                                             </code>
+                                            (zoneinfo.ZoneInfo)
                                             : useful Python libraries
                                         </li>
                                         <li>

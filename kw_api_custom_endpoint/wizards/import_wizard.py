@@ -1,7 +1,6 @@
-import base64
 import json
 
-from odoo import models, fields, _
+from odoo import models, fields
 from odoo.exceptions import UserError
 
 
@@ -22,20 +21,22 @@ class ImportWizard(models.TransientModel):
     def action_import(self):
         self.ensure_one()
         try:
-            raw = base64.b64decode(self.file)
+            raw = self.file.content
             entries = json.loads(raw.decode('utf-8'))
         except (ValueError, TypeError) as e:
-            raise UserError(_('Invalid JSON file: %s') % e) from e
+            raise UserError(
+                self.env._('Invalid JSON file: %s', e)) from e
         if isinstance(entries, dict):
             entries = [entries]
         if not isinstance(entries, list):
-            raise UserError(_('Expected a JSON array of endpoints'))
+            raise UserError(self.env._('Expected a JSON array of endpoints'))
         result = self.env['kw.api.custom.endpoint']._kw_import_endpoints(
             entries, mode=self.mode)
-        summary = _('Created: %(c)s, Updated: %(u)s') % {
-            'c': result['created'], 'u': result['updated']}
+        summary = self.env._(
+            'Created: %(c)s, Updated: %(u)s',
+            c=result['created'], u=result['updated'])
         if result['skipped']:
-            summary += '\n' + _('Skipped:') + '\n' + '\n'.join(
+            summary += '\n' + self.env._('Skipped:') + '\n' + '\n'.join(
                 result['skipped'])
         self.result_summary = summary
         return {

@@ -108,29 +108,29 @@ class TestKwApiDispatcher(HttpCase):
 
     def test_legacy_header_rejected_when_disabled(self):
         token = self._obtain_token()
-        self.env['ir.config_parameter'].sudo().set_param(
-            'kw_api.accept_legacy_headers', 'False')
+        self.env['ir.config_parameter'].sudo().set_bool(
+            'kw_api.accept_legacy_headers', False)
         try:
             resp = self.opener.delete(
                 self.base_url() + '/kw_api/auth/token', timeout=20,
                 headers={'Access-Token': token['name']})
             self.assertEqual(resp.status_code, 401)
         finally:
-            self.env['ir.config_parameter'].sudo().set_param(
-                'kw_api.accept_legacy_headers', 'True')
+            self.env['ir.config_parameter'].sudo().set_bool(
+                'kw_api.accept_legacy_headers', True)
 
     def test_settings_store_explicit_legacy_headers_value(self):
         settings = self.env['res.config.settings'].sudo().create({
             'kw_api_accept_legacy_headers': False})
         settings.set_values()
         self.assertEqual(
-            self.env['ir.config_parameter'].sudo().get_param(
+            self.env['ir.config_parameter'].sudo().get_str(
                 'kw_api.accept_legacy_headers'), 'False')
         settings = self.env['res.config.settings'].sudo().create({
             'kw_api_accept_legacy_headers': True})
         settings.set_values()
         self.assertEqual(
-            self.env['ir.config_parameter'].sudo().get_param(
+            self.env['ir.config_parameter'].sudo().get_str(
                 'kw_api.accept_legacy_headers'), 'True')
 
     def test_masked_header_does_not_leak_prefix(self):

@@ -37,7 +37,7 @@ Each ``kw.api.custom.endpoint`` has a ``kind``:
   mode) for GET/POST/DELETE alike. Available names: ``env``,
   ``model``, ``endpoint``, ``ctx``, ``data`` (``ctx.data``), ``params``
   (the call kwargs), ``obj_id``, ``request_method``, ``json``,
-  ``time``, ``datetime``, ``dateutil``, ``pytz``, ``KwApiError``,
+  ``time``, ``datetime``, ``dateutil``, ``timezone`` (``zoneinfo.ZoneInfo``), ``KwApiError``,
   ``UserError``. The snippet must assign a dict to ``result``:
   ``{"payload": ..., "status_code": 200}`` (``status_code`` defaults
   to 200). A raised ``KwApiError`` propagates as-is; any other
@@ -157,7 +157,7 @@ Each ``kw.api.custom.endpoint.field`` wraps one ``model_field_id``
   related records.
 - ``kind='eval'`` fields evaluate ``eval_source`` (a Python expression,
   not exec) per record with ``env``, ``model``, ``record``, ``time``,
-  ``datetime``, ``dateutil``, ``pytz``, ``json``, ``float_compare``,
+  ``datetime``, ``dateutil``, ``timezone`` (``zoneinfo.ZoneInfo``), ``json``, ``float_compare``,
   ``round``, ``is_zero`` and ``html2text`` in scope. Like
   ``code_snippet``, ``eval_source`` is restricted to
   ``base.group_system`` on both the view and the ORM (``create()`` and

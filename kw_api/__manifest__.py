@@ -1,6 +1,6 @@
 {
     'name': 'Kitworks API',
-    'version': '19.0.2.6.0',
+    'version': '20.0.2.6.0',
     'license': 'LGPL-3',
     'category': 'KW API',
 
@@ -22,7 +22,6 @@
 
     'data': [
         'security/security.xml',
-        'security/ir.model.access.csv',
 
         'data/log_sources.xml',
 
@@ -35,6 +34,8 @@
         'views/res_users_views.xml',
 
         'wizard/api_key_reveal_views.xml',
+
+        'security/ir.access.csv',
     ],
 
     'installable': True,

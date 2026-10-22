@@ -1,6 +1,6 @@
 import logging
 
-from ..tools import credential_hash, str2bool
+from ..tools import credential_hash
 
 _logger = logging.getLogger(__name__)
 
@@ -42,8 +42,8 @@ class KwApiAuth:
         bearer = bearer.replace('Bearer', '').strip()
         token_candidate = bearer
         api_key_candidate = bearer
-        accept_legacy = str2bool(env['ir.config_parameter'].sudo().get_param(
-            'kw_api.accept_legacy_headers', 'True'))
+        accept_legacy = env['ir.config_parameter'].sudo().get_bool(
+            'kw_api.accept_legacy_headers', True)
         if accept_legacy:
             token_candidate = (
                 httprequest.headers.get('access_token') or '').strip() \

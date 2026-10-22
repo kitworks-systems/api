@@ -55,8 +55,8 @@ class TestApiTokenExpiry(TransactionCase):
             delta=timedelta(seconds=10))
 
     def test_default_get_with_explicit_config_param_is_honored(self):
-        self.icp.set_param(PARAM_TOKEN_EXPIRE_HOURS, '5')
-        self.icp.set_param(PARAM_REFRESH_TOKEN_EXPIRE_HOURS, '10')
+        self.icp.set_int(PARAM_TOKEN_EXPIRE_HOURS, 5)
+        self.icp.set_int(PARAM_REFRESH_TOKEN_EXPIRE_HOURS, 10)
         now = fields.Datetime.now()
         res = self.token_model.default_get(
             ['name', 'expire_date', 'refresh_token',

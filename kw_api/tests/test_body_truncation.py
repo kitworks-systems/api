@@ -11,7 +11,7 @@ class TestBodyTruncationBeforeAuth(HttpCase):
 
     def test_large_body_truncated_before_auth_failure(self):
         self.source.sudo().write({'body_text_log_limit': 1})
-        self.icp.set_param('kw_api.kw_api_key_attachment_required', 'True')
+        self.icp.set_bool('kw_api.kw_api_key_attachment_required', True)
         try:
             big_body = 'A' * 5000
             resp = self.url_open(
@@ -30,13 +30,12 @@ class TestBodyTruncationBeforeAuth(HttpCase):
                 'request_body must be capped to body_text_log_limit KB '
                 'even for a request that fails authentication')
         finally:
-            self.icp.set_param(
-                'kw_api.kw_api_key_attachment_required', 'False')
+            self.icp.set_bool('kw_api.kw_api_key_attachment_required', False)
 
     def test_small_body_not_truncated(self):
         self.source.sudo().write({'body_text_log_limit': 100})
         small_body = 'hello world'
-        self.icp.set_param('kw_api.kw_api_key_attachment_required', 'False')
+        self.icp.set_bool('kw_api.kw_api_key_attachment_required', False)
         self.url_open(
             '/kw_api/attachment', data=small_body,
             headers={'Content-Type': 'text/plain'})

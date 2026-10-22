@@ -18,7 +18,8 @@ class TestImportWizard(TransactionCase):
         })
 
     def _wizard(self, payload, mode='upsert', user=None):
-        content = base64.b64encode(json.dumps(payload).encode('utf-8'))
+        content = base64.b64encode(
+            json.dumps(payload).encode('utf-8')).decode()
         Wizard = self.env['kw.api.custom.endpoint.import.wizard']
         if user:
             Wizard = Wizard.with_user(user)
@@ -27,7 +28,7 @@ class TestImportWizard(TransactionCase):
 
     def test_invalid_json_raises_user_error(self):
         wizard = self.env['kw.api.custom.endpoint.import.wizard'].create({
-            'file': base64.b64encode(b'not-json-at-all{{'),
+            'file': base64.b64encode(b'not-json-at-all{{').decode(),
             'filename': 'bad.json',
         })
         with self.assertRaises(UserError):

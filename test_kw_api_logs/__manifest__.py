@@ -7,7 +7,7 @@
 
     'category': 'Hidden/Tests',
     'license': 'LGPL-3',
-    'version': '19.0.2.1.0',
+    'version': '20.0.2.1.0',
 
     'images': [
         'static/description/cover.png',

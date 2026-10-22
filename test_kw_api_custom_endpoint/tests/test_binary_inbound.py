@@ -10,7 +10,7 @@ class TestBinaryInbound(HttpCase):
 
     def setUp(self):
         super().setUp()
-        self.env['ir.config_parameter'].sudo().set_param(
+        self.env['ir.config_parameter'].sudo().set_str(
             'web.base.url', self.base_url())
         self.Binary = self.env['kw.api.test.binary'].sudo()
         self.Category = self.env['kw.api.test.category'].sudo()
@@ -66,7 +66,7 @@ class TestBinaryInbound(HttpCase):
             'file_data': 'data:text/plain;base64,%s' % payload_b64})
         self.assertEqual(resp.status_code, 200)
         rec = self.Binary.browse(resp.json()['content']['id'])
-        self.assertEqual(rec.file_data, payload_b64.encode())
+        self.assertEqual(rec.file_data.to_base64(), payload_b64)
 
     def test_data_uri_base64_decoded_on_update(self):
         self._make_binary_endpoint('bin_update')
@@ -80,7 +80,7 @@ class TestBinaryInbound(HttpCase):
             obj_id=rec.id)
         self.assertEqual(resp.status_code, 200)
         rec.invalidate_recordset()
-        self.assertEqual(rec.file_data, payload_b64.encode())
+        self.assertEqual(rec.file_data.to_base64(), payload_b64)
 
     def test_data_uri_metadata_variants_decoded(self):
         self._make_binary_endpoint('bin_meta')
@@ -96,15 +96,17 @@ class TestBinaryInbound(HttpCase):
                     'name': 'M%s' % i, 'file_data': uri})
                 self.assertEqual(resp.status_code, 200)
                 rec = self.Binary.browse(resp.json()['content']['id'])
-                self.assertEqual(rec.file_data, payload_b64.encode())
+                self.assertEqual(rec.file_data.to_base64(), payload_b64)
 
     def test_data_uri_without_base64_marker_left_untouched(self):
+        # the value is passed to write() untouched; since 20.0 binary
+        # fields only accept base64 strings, so write() rejects it
         self._make_binary_endpoint('bin_plain_uri')
         raw = 'data:text/plain,not-base64-content'
         resp = self._post('bin_plain_uri', {'name': 'P1', 'file_data': raw})
-        self.assertEqual(resp.status_code, 200)
-        rec = self.Binary.browse(resp.json()['content']['id'])
-        self.assertEqual(rec.file_data, raw.encode())
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.json()['error']['code'], 'data_error')
+        self.assertFalse(self.Binary.search([('name', '=', 'P1')]))
 
     def test_http_url_rejected_without_network_call(self):
         self._make_binary_endpoint('bin_http')
@@ -132,7 +134,7 @@ class TestBinaryInbound(HttpCase):
             'name': 'PB', 'file_data': plain})
         self.assertEqual(resp.status_code, 200)
         rec = self.Binary.browse(resp.json()['content']['id'])
-        self.assertEqual(rec.file_data, plain.encode())
+        self.assertEqual(rec.file_data.to_base64(), plain)
 
     def test_false_and_none_values_left_untouched(self):
         self._make_binary_endpoint('bin_falsy')
@@ -158,5 +160,5 @@ class TestBinaryInbound(HttpCase):
             'category_id': cat.id})
         self.assertEqual(resp.status_code, 200)
         rec = self.Binary.browse(resp.json()['content']['id'])
-        self.assertEqual(rec.file_data, payload_b64.encode())
+        self.assertEqual(rec.file_data.to_base64(), payload_b64)
         self.assertEqual(rec.category_id, cat)

@@ -19,10 +19,13 @@ class TestApiKeyReveal(TransactionCase):
         self.assertTrue(plain, 'plain key must be passed via context')
         self.assertEqual(self.key.api_key_hash, credential_hash(plain))
 
-    def test_reveal_wizard_is_abstract_model(self):
+    def test_reveal_wizard_has_no_table(self):
+        # since 20.0 abstract models can not be instantiated with new(),
+        # so the wizard is a regular model without table (_auto=False)
         reveal_model = self.env['kw.api.key.reveal']
-        self.assertTrue(reveal_model._abstract)
+        self.assertFalse(reveal_model._abstract)
         self.assertFalse(reveal_model._transient)
+        self.assertFalse(reveal_model._auto)
 
     def test_reveal_table_does_not_exist_in_db(self):
         self.env.cr.execute("SELECT to_regclass('kw_api_key_reveal')")

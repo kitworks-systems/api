@@ -1,7 +1,7 @@
-image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:19.0-simple
+image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:20.0-simple
 
 variables:
-    SERIES_BRANCH: '19.0'
+    SERIES_BRANCH: '20.0'
     ODOO_ADMIN_PASS: admin
     CI_JOB_TOKEN_GIT_HOST: 'gitlab.crnd.pro'
 
@@ -9,11 +9,11 @@ variables:
 
 .only-stable-branch: &only_stable_branch
     only:
-        - "19.0"
+        - "20.0"
 
 .only-dev-branch: &only_dev_branch
     only:
-        - /^19.0-.*$/
+        - /^20.0-.*$/
 
 .except-auto-commits: &except_auto_commits
     except:
@@ -43,7 +43,7 @@ build_env:
         - python3 --version
         - odoo-helper --version
         - odoo-helper status --tools-versions --ci-tools-versions
-        - echo "Checking branch compatability $CI_COMMIT_BRANCH" && [[ "$CI_COMMIT_BRANCH" =~ ^19.0(-.*)?$ ]]
+        - echo "Checking branch compatability $CI_COMMIT_BRANCH" && [[ "$CI_COMMIT_BRANCH" =~ ^20.0(-.*)?$ ]]
 
 flake8:
     stage: static-test
@@ -99,7 +99,7 @@ ensure-icons:
 
 
 tests:
-    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:19.0-ci
+    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:20.0-ci
     stage: test
     <<: *pip_cache_definition
     before_script:
@@ -117,7 +117,7 @@ tests:
         - /tmp/odoo_tests/
 
 #test_installation_no_demo:
-#    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:19.0-ci
+#    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:20.0-ci
 #    stage: test
 #    variables:
 #        ODOO_DB_NAME: test-db-clean
@@ -131,7 +131,7 @@ tests:
 #    <<: *except_auto_commits
 
 migration_tests:
-    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:19.0-ci
+    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:20.0-ci
     stage: test
     variables:
         ODOO_DB_NAME: test-db
@@ -164,7 +164,7 @@ migration_tests:
 
 
 tests_odood:
-    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:19.0-ci
+    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:20.0-ci
     stage: test
     <<: *pip_cache_definition
     before_script:
@@ -185,7 +185,7 @@ tests_odood:
         - /tmp/odoo_tests/
 
 test_odood_installation_no_demo:
-    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:19.0-ci
+    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:20.0-ci
     stage: test
     variables:
         ODOO_DB_NAME: test-db-clean
@@ -201,7 +201,7 @@ test_odood_installation_no_demo:
     <<: *except_auto_commits
 
 migration_tests_odood:
-    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:19.0-ci
+    image: registry.crnd.pro/crnd-opensource/docker/odoo-ci-x:20.0-ci
     stage: test
     variables:
         ODOO_DB_NAME: test-db

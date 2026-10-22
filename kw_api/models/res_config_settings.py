@@ -43,10 +43,3 @@ class ResConfigSettings(models.TransientModel):
     kw_api_accept_legacy_headers = fields.Boolean(
         string='Accept legacy auth headers', default=True,
         config_parameter='kw_api.accept_legacy_headers', )
-
-    def set_values(self):
-        res = super().set_values()
-        self.env['ir.config_parameter'].sudo().set_param(
-            'kw_api.accept_legacy_headers',
-            'True' if self.kw_api_accept_legacy_headers else 'False')
-        return res
