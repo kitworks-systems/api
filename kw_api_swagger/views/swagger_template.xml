@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <template id="swagger_template" name="Swagger UI" inherit_id="web.report_layout" priority="99">
+    <template id="swagger_ui_template" name="Swagger UI" inherit_id="web.report_layout" primary="True" priority="99">
         <xpath expr="//title" position="replace">
             <title>Swagger API Documentation</title>
         </xpath>
