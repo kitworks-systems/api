@@ -1,0 +1,1 @@
+- fix: the Swagger UI template is now a primary view (`kw_api_swagger.swagger_ui_template`, `primary="True"` on `web.report_layout`) instead of an extension, so the Swagger markup, scripts and the page title no longer appear in the standard HTML and PDF reports of other modules; the old extension view `kw_api_swagger.swagger_template` is removed on module update

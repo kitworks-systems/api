@@ -103,7 +103,7 @@ Architecture
 
 * **Controller Inheritance**: ``SwaggerController`` extends ``CustomEndpointController``
 * **No Data Layer**: Uses models from ``kw_api_custom_endpoint``
-* **View Integration**: Template inherits from ``web.report_layout``
+* **View Integration**: Template is a separate primary view built from ``web.report_layout``; core reports are not changed
 
 Routes
 ------

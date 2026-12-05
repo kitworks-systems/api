@@ -43,7 +43,7 @@ class SwaggerController(CustomEndpointController):
     @http.route('/kw_api/swagger/', auth='user', website=True)
     def swagger_ui(self, **kwargs):
         self._check_swagger_access()
-        return request.render('kw_api_swagger.swagger_template')
+        return request.render('kw_api_swagger.swagger_ui_template')
 
     @http.route('/kw_api/swagger/swagger.json', auth='user', methods=['GET'])
     def openapi(self, **kw):
