@@ -12,6 +12,7 @@ from html2text import html2text
 from odoo import models, fields, api, _, SUPERUSER_ID
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.osv.expression import AND
+from odoo.service.model import PG_CONCURRENCY_EXCEPTIONS_TO_RETRY
 from odoo.tools import format_datetime
 
 from odoo.tools.safe_eval import safe_eval
@@ -663,6 +664,9 @@ class CustomEndpoint(models.Model):
         try:
             safe_eval(snippet, eval_context, mode='exec', nocopy=True)
         except KwApiError:
+            raise
+        except PG_CONCURRENCY_EXCEPTIONS_TO_RETRY:
+            # left to Odoo's request retry, which reruns the whole request
             raise
         except Exception as e:
             cause = e.__context__

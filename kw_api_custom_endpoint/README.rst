@@ -40,8 +40,10 @@ Each ``kw.api.custom.endpoint`` has a ``kind``:
   ``time``, ``datetime``, ``dateutil``, ``pytz``, ``KwApiError``,
   ``UserError``. The snippet must assign a dict to ``result``:
   ``{"payload": ..., "status_code": 200}`` (``status_code`` defaults
-  to 200). A raised ``KwApiError`` propagates as-is; any other
-  exception is reported as ``endpoint_error`` / "Wrong Settings".
+  to 200). A raised ``KwApiError`` propagates as-is, and so does a
+  PostgreSQL serialization failure, lock not available or deadlock,
+  which Odoo's request retry reruns; any other exception is reported
+  as ``endpoint_error`` / "Wrong Settings".
   POST additionally runs ``request_schema`` validation before the
   snippet.
 
