@@ -34,6 +34,7 @@ stages:
     - static-test
     - test
     - end2end
+    - ai-review
 
 build_env:
     stage: static-test
@@ -217,3 +218,15 @@ test_playwright_e2e:
         paths:
             - __tests__/playwright/test-results/
             - __tests__/playwright/playwright-report/
+
+ai_review:
+    stage: ai-review
+    tags:
+        - ai-review
+    variables:
+        GIT_STRATEGY: none
+    script:
+        - /usr/local/bin/ogitlab-mr-request
+    when: manual
+    <<: *only_dev_branch
+    <<: *except_auto_commits
