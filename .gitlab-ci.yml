@@ -230,3 +230,15 @@ ai_review:
     when: manual
     <<: *only_dev_branch
     <<: *except_auto_commits
+
+ai_review_full:
+    stage: ai-review
+    tags:
+        - ai-review
+    variables:
+        GIT_STRATEGY: none
+    script:
+        - /usr/local/bin/ogitlab-mr-request --review full
+    when: manual
+    <<: *only_dev_branch
+    <<: *except_auto_commits
