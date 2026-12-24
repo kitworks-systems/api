@@ -3,7 +3,7 @@ import re
 import psycopg2
 from psycopg2.errors import NotNullViolation
 
-from odoo import models
+from odoo import api, models
 from odoo.exceptions import ValidationError
 
 from odoo.addons.kw_api.core.exceptions import KwApiError
@@ -299,6 +299,7 @@ class CustomEndpoint(models.Model):
                 data[field.name] = field.get_default_value()
         return data
 
+    @api.private
     def change(self, ctx, obj_id=False, **kw):
         self.ensure_one()
         self._kw_assert_required_params(kw)

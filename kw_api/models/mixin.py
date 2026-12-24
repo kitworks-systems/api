@@ -1,6 +1,6 @@
 import logging
 
-from odoo import models, SUPERUSER_ID
+from odoo import api, models, SUPERUSER_ID
 from odoo.tools.safe_eval import safe_eval
 
 _logger = logging.getLogger(__name__)
@@ -11,21 +11,25 @@ class ApiAlien(models.AbstractModel):
     _inherit = ['kw.datetime.extract.mixin', ]
     _description = 'API alien'
 
+    @api.private
     def api_get_inbound_field_pairs(self, rec, **kw):
         if hasattr(rec, 'kw_api_get_inbound_field_pairs'):
             return rec.kw_api_get_inbound_field_pairs(**kw)
         return {f: f for f in rec._fields}
 
+    @api.private
     def api_get_outbound_field_pairs(self, rec, **kw):
         if hasattr(rec, 'kw_api_get_outbound_field_pairs'):
             return rec.kw_api_get_outbound_field_pairs(**kw)
         return [{'field_name': f, 'api_name': f} for f in rec._fields]
 
+    @api.private
     def api_get_data(self, rec, **kw):
         if hasattr(rec, 'kw_api_get_data'):
             return rec.kw_api_get_data(**kw)
         return [self.api_get_record_value(obj, **kw) for obj in rec]
 
+    @api.private
     def api_get_record_value(self, rec, **kw):
         if hasattr(rec, 'kw_api_get_record_value'):
             return rec.kw_api_get_record_value(**kw)
@@ -41,6 +45,7 @@ class ApiAlien(models.AbstractModel):
         return res
 
     # pylint: disable=too-many-branches, too-many-statements
+    @api.private
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
         if hasattr(rec, 'kw_api_get_field_value'):
             return rec.kw_api_get_field_value(
@@ -93,6 +98,7 @@ class ApiAlien(models.AbstractModel):
                         res[item] = ''
         return res
 
+    @api.private
     def api_get_short_value(self, rec, **kw):
         if hasattr(rec, 'kw_api_get_short_value'):
             return rec.kw_api_get_short_value(**kw)
@@ -106,6 +112,7 @@ class ApiAlien(models.AbstractModel):
         # else record.name_get()[0][1]
         return res
 
+    @api.private
     def api_get_translations(self, rec, field_name, api_name='', **kw):
         if hasattr(rec, 'kw_api_get_translations'):
             return rec.kw_api_get_translations(
@@ -147,6 +154,7 @@ class ApiAlien(models.AbstractModel):
             return order
         return '%s, id' % order
 
+    @api.private
     def api_search(self, model_name, limit=None, offset=None, order=None,
                    **kw):
         model = self.env[model_name].with_user(kw.get('user', SUPERUSER_ID))
@@ -158,6 +166,7 @@ class ApiAlien(models.AbstractModel):
             order = self._api_search_order(model)
         return model.search(domain, limit=limit, offset=offset, order=order)
 
+    @api.private
     def api_search_count(self, model_name, **kw):
         """Mirror of api_search returning only the total match count.
 

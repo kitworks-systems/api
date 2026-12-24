@@ -1,4 +1,5 @@
 from . import test_alerts
+from . import test_alien_remote_access
 from . import test_api_key_create
 from . import test_api_key_reveal
 from . import test_api_search_pagination
