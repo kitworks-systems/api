@@ -56,7 +56,7 @@ Accessing Swagger UI
 
 **Via Menu:**
 
-Navigate to: ``KW API � Swagger``
+Navigate to: ``Settings → API → Swagger`` (developer mode)
 
 **Via URL:**
 
@@ -71,10 +71,14 @@ Available Endpoints
 
 The Swagger UI automatically documents:
 
-* **Authentication Endpoints**
+* **Authentication and attachment endpoints** (only when the system parameter
+  ``kw_api_swagger.show_base_endpoints`` is ``True``)
 
   - ``POST /kw_api/auth/token`` - Get access token
-  - ``POST /kw_api/auth/is_token_alive`` - Validate token
+  - ``POST /kw_api/auth/token/refresh`` - Refresh access token
+  - ``DELETE /kw_api/auth/token`` - Revoke access token
+  - ``POST /kw_api/attachment`` - Upload a file
+  - ``GET /kw_api/attachment/{file_id}`` - Get a file
 
 * **Custom CRUD Endpoints**
 
@@ -144,16 +148,17 @@ many2many  array         [{...}]
 Configuration
 =============
 
-This module requires no configuration. Swagger documentation is automatically
-generated based on your custom endpoint configurations in ``kw_api_custom_endpoint``.
+Swagger documentation is automatically generated based on your custom endpoint
+configurations in ``kw_api_custom_endpoint``. The only setting is the system
+parameter ``kw_api_swagger.show_base_endpoints`` (not set by default).
 
 **Authentication**: Swagger UI requires Odoo user authentication (auth='user').
-Ensure users have appropriate access rights to the KW API menu.
+Users need the ``kw_api.group_kw_api_user`` group.
 
 Known Limitations
 =================
 
-* Custom response functions show "contact administrator" message (cannot introspect)
+* ``function`` and ``code`` endpoints get a generic object schema (cannot introspect)
 * Requires active user session (not public access)
 * Depends on endpoints being configured in ``kw_api_custom_endpoint``
 
@@ -163,7 +168,7 @@ Troubleshooting
 **Swagger UI not loading:**
 
 * Check browser console for JavaScript errors
-* Verify ``swagger-ui.js`` is accessible at ``/kw_api_swagger/static/js/swagger-ui.js``
+* Verify the browser can reach ``cdn.jsdelivr.net``, where Swagger UI is loaded from
 * Clear browser cache
 
 **Endpoints missing from Swagger:**
