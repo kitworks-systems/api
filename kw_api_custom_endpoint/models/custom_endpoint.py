@@ -229,6 +229,7 @@ class CustomEndpoint(models.Model):
                 raise ValidationError(
                     _('Request schema must be a JSON object'))
 
+    @api.private
     def validate_request_body(self, ctx):
         self.ensure_one()
         if not self.request_schema:
@@ -471,6 +472,7 @@ class CustomEndpoint(models.Model):
         return self.env['res.users'].search(
             [('login', 'in', logins)]).ids
 
+    @api.private
     def routing_params(self):
         self.ensure_one()
         return {
@@ -480,6 +482,7 @@ class CustomEndpoint(models.Model):
             'kw_get_json': self.is_json_required,
         }
 
+    @api.private
     def api_user_id(self, ctx):
         self.ensure_one()
         if self.respect_acl and ctx.auth.user:
@@ -515,15 +518,18 @@ class CustomEndpoint(models.Model):
         for obj in self:
             obj.url = f'{burl}/kw_api/custom/{obj.api_name}'
 
+    @api.private
     def api_get_outbound_field_pairs(self, rec, **kw):
         return [{'field_name': f.name, 'api_name': f.outbound_api_name}
                 for f in self.field_ids]
 
+    @api.private
     def api_get_inbound_field_pairs(self, rec, **kw):
         return [(f.name, f.inbound_api_name or f.name)
                 for f in self.field_ids.filtered_domain(
                 [('is_changeable', '=', True)], )]
 
+    @api.private
     def api_get_data(self, rec, **kw):
         if self.domain:
             domain = self.get_own_domain()
@@ -531,6 +537,7 @@ class CustomEndpoint(models.Model):
             rec = rec.search(domain)
         return [self.api_get_record_value(obj, **kw) for obj in rec]
 
+    @api.private
     def get_own_domain(self):
         self.ensure_one()
         if not self.domain:
@@ -553,6 +560,7 @@ class CustomEndpoint(models.Model):
             return value.display_name if value else False
         return value
 
+    @api.private
     def api_get_record_value(self, rec, **kw):
         if not rec:
             return False
@@ -584,6 +592,7 @@ class CustomEndpoint(models.Model):
             res.update(f.api_get_field_value(rec, **kw))
         return res
 
+    @api.private
     def api_get_field_value(self, rec, field_name, api_name='', **kw):
         field = rec._fields[field_name]
         api_name = api_name or field_name
@@ -600,6 +609,7 @@ class CustomEndpoint(models.Model):
         return self.env['kw.api.alien'].api_get_field_value(
             rec, field_name, api_name, **kw)
 
+    @api.private
     def data_response(self, ctx, data=False, paginate=None,
                       total_elements=None, **kw):
         self.ensure_one()
@@ -681,6 +691,7 @@ class CustomEndpoint(models.Model):
         return ctx.response.ok(
             result.get('payload'), status=result.get('status_code', 200))
 
+    @api.private
     def get_missing_required_fields(self, kw):
         missing_fields = []
 
@@ -724,6 +735,7 @@ class CustomEndpoint(models.Model):
             raise KwApiError(
                 'endpoint_error', 'Endpoint domain is invalid', str(e))
 
+    @api.private
     def response(self, ctx, obj_id=False, **kw):
         self.ensure_one()
         self._kw_assert_required_params(kw)
@@ -781,6 +793,7 @@ class CustomEndpoint(models.Model):
 
         return self.data_response(ctx, obj_id, paginate=False)
 
+    @api.private
     def get_search_field_map(self):
         """Allowed search keys -> (technical domain path, ttype).
 
@@ -820,6 +833,7 @@ class CustomEndpoint(models.Model):
                 return value
         return value
 
+    @api.private
     def get_requested_domain(self, ctx, **kw):
         domain = []
         field_map = self.get_search_field_map()
@@ -848,6 +862,7 @@ class CustomEndpoint(models.Model):
                 domain.append((path, '=', value))
         return domain
 
+    @api.private
     def delete(self, ctx, obj_id=False, **kw):
         self.ensure_one()
         self._kw_assert_required_params(kw)
@@ -992,6 +1007,7 @@ class CustomEndpointField(models.Model):
             ], limit=1) if rec.model_field_id.relation else False
 
     # pylint: disable=too-many-return-statements
+    @api.private
     def get_default_value(self):
         """Returns the value for vals[create], based on the ttype field.."""
         self.ensure_one()
@@ -1088,6 +1104,7 @@ class CustomEndpointField(models.Model):
         self._kw_check_eval_source_access([vals])
         return super().write(vals)
 
+    @api.private
     def kw_match_field(self):
         self.ensure_one()
         if self.match_field:
@@ -1114,6 +1131,7 @@ class CustomEndpointField(models.Model):
         for obj in self:
             obj.inbound_api_name = obj.inbound_name
 
+    @api.private
     def api_get_field_value(self, rec, **kw):
         self.ensure_one()
         api_name = self.outbound_name
