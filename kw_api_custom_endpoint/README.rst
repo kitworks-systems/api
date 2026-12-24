@@ -80,7 +80,8 @@ Operations and flags
   body is parsed as JSON into ``ctx.data``; when disabled the body is
   left unparsed and the endpoint (typically a ``code`` snippet) is
   responsible for reading it.
-- ``is_cors_required`` (default disabled) enables CORS: with it set,
+- ``is_cors_required`` (default disabled, not shown on the form; set it
+  through JSON import) enables CORS: with it set,
   an ``OPTIONS`` preflight returns ``204`` with CORS headers and
   responses carry CORS headers; without it, ``OPTIONS`` returns
   ``405``.
@@ -257,7 +258,8 @@ Security
   key (``kw.api.key.rate_limit_per_minute``, keyed by login) are
   enforced before the request runs, each returning ``429`` with
   ``Retry-After`` when exceeded; either limit is enforced only while
-  logging is enabled for that source/key.
+  logging is enabled for that source/key. The API key limit is not
+  applied to requests that also resolve a token user.
 
 Pagination
 -------------------------------------------------------------------------
@@ -297,14 +299,14 @@ Logging and alerts
 Each endpoint (via ``kw.http.request.log.source.mixin``) owns its own
 ``kw.http.request.log.source``, auto-created with a random-suffixed
 name when the endpoint is created. Every request to the endpoint -
-including unauthorized/forbidden responses and a ``404`` for an
-unknown ``api_name`` - is logged against that source into the shared
-``kw.http.request.log`` model.
+including unauthorized/forbidden responses - is logged against that
+source into the shared ``kw.http.request.log`` model. A ``404`` for an
+unknown ``api_name`` is logged against the ``kw_api`` source.
 
 - ``is_log_enabled`` (default enabled) toggles logging for this
   endpoint.
-- ``log_retention_period`` (days, ``0`` keeps logs indefinitely)
-  drives the log cleanup cron.
+- ``log_retention_period`` (days, ``0`` stores no logs at all, which
+  also stops rate limiting and error alerts) drives the log cleanup cron.
 - ``body_text_log_limit`` (Kb, default 100) - bodies larger than this
   are stored as an attachment instead of inline text.
 - ``alert_on_error`` sends an email to ``alert_user_ids`` when a
