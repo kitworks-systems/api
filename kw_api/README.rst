@@ -31,7 +31,10 @@ Defining endpoints (18.0.2.0.0+)
 
 Routing flags: ``kw_token``, ``kw_api_key``, ``kw_paginate``,
 ``kw_get_json`` (default True), ``kw_cors``, ``kw_log_source``,
-``kw_log_body`` (set False to mask bodies in logs).
+``kw_log_body`` (set False to mask bodies in logs),
+``kw_defer_log_body`` (set True on a route that checks credentials
+itself: the request body is logged only after the controller calls
+``ctx.allow_log_body()``).
 
 Migration from 18.0.1.x
 -----------------------
@@ -298,9 +301,20 @@ instead of ``kw_api.*``):
 
 Security defaults to review after upgrade:
 
-- attachment routes (``/kw_api/attachment``, ``/kw_api/image``) stay
-  anonymous unless ``kw_api.kw_api_key_attachment_required`` is
-  enabled — review this setting on every production database.
+- attachment routes (``/kw_api/attachment``, ``/kw_api/image``)
+  require an API key. Enable *Public attachment access*
+  (``kw_api.kw_api_attachment_public``) only if an integration must read
+  attachments without a key; uploads (``POST /kw_api/attachment``)
+  always require an API key.
+
+  .. warning::
+
+     *Public attachment access* lets anyone read **every** attachment of
+     the database without credentials: ids are sequential, so a client
+     can enumerate them. With the setting off, **any** valid API key
+     still reads every attachment of the database, whatever record it
+     belongs to; attachment access rights are not checked. Give keys
+     only to clients you trust with all files.
 - custom endpoints migrated from 18.0.1.x keep ``respect_acl = False``
   (legacy superuser behavior); new endpoints run with the rights of
   the token user. ``respect_acl`` applies to both fields-kind and
@@ -379,6 +393,38 @@ Pre-``-u`` checklist:
   *table* dropped above), which does not exist on any branch of this
   repository; such a module will fail to update rather than silently
   degrade, so it needs to be uninstalled or ported before ``-u``.
+
+Behind a reverse proxy
+----------------------
+
+The API key IP allowlist (``Is IP required`` / ``Allowed IPs``), the
+per-ip rate limit of a log source and the ``ip`` of request logs use the
+client address Odoo sees (``REMOTE_ADDR``). Behind nginx or another
+reverse proxy, both of these are required:
+
+- run Odoo with ``proxy_mode = True``;
+- let the proxy set ``X-Forwarded-Host`` and ``X-Forwarded-For`` (and
+  ``X-Forwarded-Proto``).
+
+``proxy_mode`` alone is not enough: Odoo applies the forwarded headers
+only to a request that has ``X-Forwarded-Host``. If the proxy sends
+``X-Forwarded-For`` but not ``X-Forwarded-Host``, Odoo ignores
+``proxy_mode`` without any warning. For nginx::
+
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+If either part is missing, every request comes from the proxy address:
+
+- IP allowlist: a key that allows the proxy address accepts every client,
+  and a key that allows only real client addresses refuses all of them;
+- rate limit: all clients share one per-ip limit, so one busy client
+  causes ``429`` for the others.
+
+To check the setup, open a request log and compare its ``ip`` with the
+real client address. Enable ``proxy_mode`` only behind a proxy that sets
+these headers itself, otherwise clients can set their own address.
 
 Quick start
 -----------

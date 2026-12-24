@@ -6,10 +6,11 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-05-08 08:20+0000\n"
+"POT-Creation-Date: 2026-12-23 15:03+0000\n"
 "PO-Revision-Date: 2023-05-08 08:20+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
+"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
@@ -27,8 +28,8 @@ msgid "API JSON ensure_ascii"
 msgstr ""
 
 #. module: kw_api
-#: model:ir.actions.act_window,name:kw_api.kw_api_log_kw_api_log_act_window
-msgid "API LOG"
+#: model:ir.ui.menu,name:kw_api.kws_api_res_config_settings_menu
+msgid "API Settings"
 msgstr ""
 
 #. module: kw_api
@@ -43,15 +44,22 @@ msgid "API alien"
 msgstr ""
 
 #. module: kw_api
+#. odoo-python
+#: code:addons/kw_api/models/api_key.py:0
+#: model:ir.model.fields,field_description:kw_api.field_kw_api_key_reveal__key_plain
+msgid "API key"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_kw_api_key__api_key
+msgid "API key (preview)"
+msgstr ""
+
+#. module: kw_api
 #: model:ir.actions.act_window,name:kw_api.kw_api_kw_api_key_act_window
 #: model:ir.ui.menu,name:kw_api.kw_api_kw_api_key_menu
 msgid "API keys"
 msgstr "Ключі API"
-
-#. module: kw_api
-#: model:ir.model,name:kw_api.model_kw_api_log
-msgid "API log"
-msgstr ""
 
 #. module: kw_api
 #: model:ir.model,name:kw_api.model_kw_api_model_mixin
@@ -71,12 +79,31 @@ msgid "API-key"
 msgstr "Ключ API"
 
 #. module: kw_api
-#. odoo-python
-#: code:addons/kw_api/models/api_key.py:0
-#: model:ir.model.constraint,message:kw_api.constraint_kw_api_key_api_key_uniq
-#, python-format
+#: model:ir.model.constraint,message:kw_api.constraint_kw_api_key_api_key_hash_uniq
 msgid "API-key must be unique"
 msgstr "API-ключ повинен бути унікальним"
+
+#. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_res_config_settings__kw_api_accept_legacy_headers
+msgid "Accept legacy auth headers"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model.fields,help:kw_api.field_kw_api_key__is_ip_required
+msgid ""
+"Accept the key only from the allowed IP addresses. The client address is the "
+"one Odoo sees: behind a reverse proxy, Odoo must run with proxy_mode enabled "
+"and the proxy must send X-Forwarded-Host (without it Odoo ignores "
+"proxy_mode) and X-Forwarded-For. Otherwise every request comes from the "
+"proxy address: if that address is allowed, any client is accepted, and all "
+"clients share one per-ip rate limit."
+msgstr ""
+"Приймати ключ лише з дозволених IP-адрес. Адресою клієнта вважається та, яку "
+"бачить Odoo: за зворотним проксі Odoo має працювати з увімкненим proxy_mode, "
+"а проксі має передавати X-Forwarded-Host (без нього Odoo ігнорує proxy_mode) "
+"і X-Forwarded-For. Інакше кожен запит надходить з адреси проксі: якщо цю "
+"адресу дозволено, приймається будь-який клієнт, а всі клієнти ділять один "
+"ліміт запитів за IP."
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key__active
@@ -87,6 +114,45 @@ msgstr "Активний"
 #: model:res.groups,name:kw_api.group_kw_api_admin
 msgid "Admin"
 msgstr "Адміністратор"
+
+#. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_kw_email_log_dispatcher__alert_last_sent
+#: model:ir.model.fields,field_description:kw_api.field_kw_http_request_log_source__alert_last_sent
+msgid "Alert Last Sent"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_kw_email_log_dispatcher__alert_min_code
+#: model:ir.model.fields,field_description:kw_api.field_kw_http_request_log_source__alert_min_code
+msgid "Alert Min Code"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_kw_email_log_dispatcher__alert_on_error
+#: model:ir.model.fields,field_description:kw_api.field_kw_http_request_log_source__alert_on_error
+msgid "Alert On Error"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_kw_email_log_dispatcher__alert_throttle_minutes
+#: model:ir.model.fields,field_description:kw_api.field_kw_http_request_log_source__alert_throttle_minutes
+msgid "Alert Throttle Minutes"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_kw_email_log_dispatcher__alert_user_ids
+#: model:ir.model.fields,field_description:kw_api.field_kw_http_request_log_source__alert_user_ids
+msgid "Alert recipients"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model.fields,help:kw_api.field_res_config_settings__is_kw_api_attachment_public
+msgid ""
+"Allow reading attachments through /kw_api/attachment and /kw_api/image "
+"without an API key. Uploads always require an API key."
+msgstr ""
+"Дозволити читання вкладень через /kw_api/attachment і /kw_api/image без API-"
+"ключа. Завантаження файлів завжди потребує API-ключа."
 
 #. module: kw_api
 #: model_terms:ir.ui.view,arch_db:kw_api.kw_api_kw_api_key_form
@@ -104,14 +170,9 @@ msgid "Allowed Ip"
 msgstr "Дозволені Ip"
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_key__api_key
-msgid "Api Key"
-msgstr "Ключ API"
-
-#. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_res_config_settings__kw_api_key_attachment_required
-msgid "Api-Key Attachment Required"
-msgstr "Потрібно вкласти Api-ключ"
+#: model:ir.model.fields,field_description:kw_api.field_kw_api_key__api_key_hash
+msgid "Api Key Hash"
+msgstr ""
 
 #. module: kw_api
 #: model:ir.model,name:kw_api.model_kw_api_key_allowed_ips
@@ -119,8 +180,21 @@ msgid "ApiKeyAllowedIps"
 msgstr ""
 
 #. module: kw_api
+#: model:ir.model.fields,help:kw_api.field_kw_api_key__allowed_ip_ids
+msgid ""
+"Client IP addresses the key is accepted from when \"Is IP required\" is set "
+"(see its help about reverse proxies)."
+msgstr ""
+"IP-адреси клієнтів, з яких приймається ключ, коли ввімкнено «Is Ip "
+"Required» (див. його підказку про зворотний проксі)."
+
+#. module: kw_api
+#: model_terms:ir.ui.view,arch_db:kw_api.kw_api_key_reveal_form
+msgid "Close"
+msgstr ""
+
+#. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key__code
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__code
 msgid "Code"
 msgstr "Код"
 
@@ -130,9 +204,15 @@ msgid "Config Settings"
 msgstr "Налаштування конфігурації"
 
 #. module: kw_api
+#: model_terms:ir.ui.view,arch_db:kw_api.kw_api_key_reveal_form
+msgid ""
+"Copy this key now. It is not stored anywhere and will\n"
+"                        not be shown again."
+msgstr ""
+
+#. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key__create_uid
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key_allowed_ips__create_uid
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__create_uid
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_token__create_uid
 msgid "Created by"
 msgstr "Створено"
@@ -140,7 +220,6 @@ msgstr "Створено"
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key__create_date
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key_allowed_ips__create_date
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__create_date
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_token__create_date
 msgid "Created on"
 msgstr "Створено на"
@@ -154,15 +233,14 @@ msgstr "Опис"
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key__display_name
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key_allowed_ips__display_name
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__display_name
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_token__display_name
 msgid "Display Name"
 msgstr "Ім'я користувача"
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__error
-msgid "Error"
-msgstr "Помилка"
+#: model_terms:ir.ui.view,arch_db:kw_api.kw_http_request_log_source_form_view
+msgid "Error alerts"
+msgstr ""
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_token__expire_date
@@ -175,21 +253,31 @@ msgid "First page number"
 msgstr "Номер першої сторінки"
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__headers
-msgid "Headers"
-msgstr "Заголовки"
+#: model_terms:ir.ui.view,arch_db:kw_api.kw_api_kw_api_key_form
+msgid "Generate / Regenerate API-key"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model,name:kw_api.model_kw_http_request_log_source
+msgid "HTTP Request Log Source"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model,name:kw_api.model_kw_http_request_log
+msgid "HTTP Requests Log"
+msgstr ""
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key__id
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key_allowed_ips__id
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__id
+#: model:ir.model.fields,field_description:kw_api.field_kw_api_key_reveal__id
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_token__id
 msgid "ID"
 msgstr ""
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key_allowed_ips__ip
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__ip
+#: model:ir.model.fields,field_description:kw_api.field_kw_http_request_log__ip
 msgid "Ip"
 msgstr ""
 
@@ -209,32 +297,13 @@ msgid "Is Refresh Token Expired"
 msgstr ""
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__json
-msgid "Json"
-msgstr ""
-
-#. module: kw_api
-#: model:ir.ui.menu,name:kw_api.kw_api_log_kw_api_log_menu
-msgid "LOGs"
-msgstr ""
-
-#. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_res_config_settings__kw_api_update_lang_param_name
 msgid "Language (locale) param name"
 msgstr "Назва параметра мови (локалі)"
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_key____last_update
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_key_allowed_ips____last_update
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log____last_update
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_token____last_update
-msgid "Last Modified on"
-msgstr "Востаннє змінено на"
-
-#. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key__write_uid
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key_allowed_ips__write_uid
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__write_uid
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_token__write_uid
 msgid "Last Updated by"
 msgstr "Останнє оновлення"
@@ -242,13 +311,12 @@ msgstr "Останнє оновлення"
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key__write_date
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key_allowed_ips__write_date
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__write_date
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_token__write_date
 msgid "Last Updated on"
 msgstr "Останнє оновлення на"
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__login
+#: model:ir.model.fields,field_description:kw_api.field_kw_http_request_log__login
 msgid "Login"
 msgstr "Логін"
 
@@ -258,9 +326,34 @@ msgid "Manager"
 msgstr "Менеджер"
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__method
-msgid "Method"
-msgstr "Метод"
+#: model:ir.model.fields,help:kw_api.field_kw_api_key__rate_limit_per_minute
+msgid ""
+"Maximum requests per minute for this key, 0 disables the limit. Enforced "
+"only on endpoints with enabled logging."
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model.fields,help:kw_api.field_kw_email_log_dispatcher__rate_limit_per_minute
+#: model:ir.model.fields,help:kw_api.field_kw_http_request_log_source__rate_limit_per_minute
+msgid ""
+"Maximum requests per minute per client ip, 0 disables the limit. Enforced "
+"only while logging is enabled. Behind a reverse proxy, Odoo must run with "
+"proxy_mode enabled and the proxy must send X-Forwarded-Host (without it Odoo "
+"ignores proxy_mode) and X-Forwarded-For, otherwise all clients share the "
+"proxy address and the limit."
+msgstr ""
+"Максимальна кількість запитів на хвилину з однієї IP-адреси клієнта, 0 "
+"вимикає ліміт. Діє лише при ввімкненому логуванні. За зворотним проксі Odoo "
+"має працювати з увімкненим proxy_mode, а проксі має передавати X-Forwarded-"
+"Host (без нього Odoo ігнорує proxy_mode) і X-Forwarded-For, інакше всі "
+"клієнти мають спільну адресу проксі і спільний ліміт."
+
+#. module: kw_api
+#: model:ir.model.fields,help:kw_api.field_kw_email_log_dispatcher__alert_throttle_minutes
+#: model:ir.model.fields,help:kw_api.field_kw_http_request_log_source__alert_throttle_minutes
+msgid ""
+"Minimum time between two alert emails for this source, 0 disables throttling."
+msgstr ""
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_key__name
@@ -270,19 +363,25 @@ msgstr "Назва"
 
 #. module: kw_api
 #. odoo-python
-#: code:addons/kw_api/controllers/controller_base.py:0
-#, python-format
+#: code:addons/kw_api/core/context.py:0
 msgid ""
 "No API-key were given or given wrong one or not allowed request source ip"
-msgstr "API-ключ не надано або надано невірний, або не дозволений ip джерела запиту"
+msgstr ""
+"API-ключ не надано або надано невірний, або не дозволений ip джерела запиту"
 
 #. module: kw_api
 #. odoo-python
-#: code:addons/kw_api/controllers/auth_controller.py:0
-#: code:addons/kw_api/controllers/controller_base.py:0
-#, python-format
+#: code:addons/kw_api/core/context.py:0
+#: code:addons/kw_api/models/api_token.py:0
 msgid "No token were given or given wrong one"
 msgstr "Токен не видали або видали неправильний"
+
+#. module: kw_api
+#: model:ir.model.fields,help:kw_api.field_res_config_settings__kw_api_token_length
+msgid "Number of random bytes a new API token is generated from, at least 32."
+msgstr ""
+"Кількість випадкових байтів, з яких генерується новий токен API, щонайменше "
+"32."
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_res_config_settings__kw_api_one_token_per_user
@@ -290,14 +389,21 @@ msgid "One token per user"
 msgstr "Один токен на користувача"
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__post
-msgid "Post"
+#: model:ir.model.fields,field_description:kw_api.field_res_config_settings__is_kw_api_attachment_public
+msgid "Public attachment access"
+msgstr "Публічний доступ до вкладень"
+
+#. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_kw_api_key__rate_limit_per_minute
+#: model:ir.model.fields,field_description:kw_api.field_kw_email_log_dispatcher__rate_limit_per_minute
+#: model:ir.model.fields,field_description:kw_api.field_kw_http_request_log_source__rate_limit_per_minute
+msgid "Rate Limit Per Minute"
 msgstr ""
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_token__refresh_token
-msgid "Refresh Token"
-msgstr "Оновити токен"
+#: model_terms:ir.ui.view,arch_db:kw_api.kw_http_request_log_source_form_view
+msgid "Rate limit"
+msgstr ""
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_token__refresh_token_expire_date
@@ -305,34 +411,48 @@ msgid "Refresh Token Expire Date"
 msgstr "Оновити дату закінчення терміну дії токену"
 
 #. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_kw_api_token__refresh_token
+msgid "Refresh token (hash)"
+msgstr ""
+
+#. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_res_config_settings__kw_api_refresh_token_expire_hours
 msgid "Refresh token expire after (hours)"
 msgstr "Термін дії токену оновлення закінчується через (годин)"
 
 #. module: kw_api
-#. odoo-python
-#: code:addons/kw_api/models/token.py:0
 #: model:ir.model.constraint,message:kw_api.constraint_kw_api_token_refresh_token_uniq
-#, python-format
 msgid "Refresh token must be unique"
 msgstr "Токен оновлення повинен бути унікальним"
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__response
-msgid "Response"
-msgstr "Відповідь"
+#. odoo-python
+#: code:addons/kw_api/core/context.py:0
+msgid "Request body is too large"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model,name:kw_api.model_kw_api_key_reveal
+msgid "Reveal API key"
+msgstr ""
+
+#. module: kw_api
+#: model:ir.model.fields,help:kw_api.field_kw_email_log_dispatcher__alert_on_error
+#: model:ir.model.fields,help:kw_api.field_kw_http_request_log_source__alert_on_error
+msgid ""
+"Send an email to the alert recipients when a request is logged with a "
+"response code above the threshold."
+msgstr ""
 
 #. module: kw_api
 #: model:ir.actions.act_window,name:kw_api.kws_api_res_config_settings_act_window
-#: model:ir.ui.menu,name:kw_api.kw_api_settings_main_menu
-#: model:ir.ui.menu,name:kw_api.kws_api_res_config_settings_menu
 msgid "Settings"
 msgstr "Налаштування"
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_kw_api_token__name
-msgid "Token"
-msgstr "Токен"
+msgid "Token (hash)"
+msgstr ""
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_res_config_settings__kw_api_token_expire_hours
@@ -342,7 +462,6 @@ msgstr "Термін дії токена закінчується через (г
 #. module: kw_api
 #. odoo-python
 #: code:addons/kw_api/controllers/auth_controller.py:0
-#, python-format
 msgid "Token has been successfully deleted"
 msgstr "Токен успішно видалено"
 
@@ -353,9 +472,12 @@ msgstr "Довжина токена"
 
 #. module: kw_api
 #. odoo-python
-#: code:addons/kw_api/models/token.py:0
+#: code:addons/kw_api/models/res_config_settings.py:0
+msgid "Token length must be at least %(min_bytes)s random bytes."
+msgstr "Довжина токена має бути щонайменше %(min_bytes)s випадкових байтів."
+
+#. module: kw_api
 #: model:ir.model.constraint,message:kw_api.constraint_kw_api_token_name_uniq
-#, python-format
 msgid "Token must be unique"
 msgstr "Токен повинен бути унікальним"
 
@@ -365,19 +487,20 @@ msgid "Token prefix"
 msgstr "Префікс токену"
 
 #. module: kw_api
-#: model:ir.model.fields,field_description:kw_api.field_kw_api_log__name
-msgid "URL"
-msgstr "URL"
-
-#. module: kw_api
-#: model_terms:ir.ui.view,arch_db:kw_api.kw_api_kw_api_key_form
-msgid "Update API-key"
-msgstr "Оновлення API-ключа"
+#. odoo-python
+#: code:addons/kw_api/core/context.py:0
+msgid "Too Many Requests"
+msgstr ""
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_res_config_settings__kw_api_update_lang_from_header
 msgid "Update lang from header"
 msgstr "Оновити lang з заголовка"
+
+#. module: kw_api
+#: model:ir.model.fields,field_description:kw_api.field_res_config_settings__kw_api_use_false_if_empty
+msgid "Use False if empty"
+msgstr ""
 
 #. module: kw_api
 #: model:ir.model.fields,field_description:kw_api.field_res_config_settings__kw_api_user_result_wrapper
@@ -393,8 +516,7 @@ msgstr "Користувач"
 
 #. module: kw_api
 #. odoo-python
-#: code:addons/kw_api/models/token.py:0
-#, python-format
+#: code:addons/kw_api/models/api_token.py:0
 msgid "Wrong token"
 msgstr "Неправильний токен"
 
@@ -402,3 +524,63 @@ msgstr "Неправильний токен"
 #: model:ir.module.category,name:kw_api.module_category_kw_api
 msgid "kw api"
 msgstr ""
+
+#~ msgid ""
+#~ "Maximum requests per minute per client ip, 0 disables the limit. Enforced "
+#~ "only while logging is enabled. Behind a reverse proxy, Odoo must run with "
+#~ "proxy_mode enabled, otherwise all clients share the proxy address and the "
+#~ "limit."
+#~ msgstr ""
+#~ "Максимальна кількість запитів на хвилину з однієї IP-адреси клієнта, 0 "
+#~ "вимикає ліміт. Діє лише при ввімкненому логуванні. За зворотним проксі "
+#~ "Odoo має працювати з увімкненим proxy_mode, інакше всі клієнти мають "
+#~ "спільну адресу проксі і спільний ліміт."
+
+#~ msgid ""
+#~ "Accept the key only from the allowed IP addresses. The client address is "
+#~ "the one Odoo sees: behind a reverse proxy, Odoo must run with proxy_mode "
+#~ "enabled, otherwise every request comes from the proxy address."
+#~ msgstr ""
+#~ "Приймати ключ лише з дозволених IP-адрес. Адресою клієнта вважається та, "
+#~ "яку бачить Odoo: за зворотним проксі Odoo має працювати з увімкненим "
+#~ "proxy_mode, інакше кожен запит надходить з адреси проксі."
+
+#~ msgid ""
+#~ "Client IP addresses the key is accepted from when \"Is IP required\" is "
+#~ "set (see its help about proxy_mode)."
+#~ msgstr ""
+#~ "IP-адреси клієнтів, з яких приймається ключ, коли ввімкнено «Is Ip "
+#~ "Required» (див. його підказку про proxy_mode)."
+
+#~ msgid "Api Key"
+#~ msgstr "Ключ API"
+
+#~ msgid "Api-Key Attachment Required"
+#~ msgstr "Потрібно вкласти Api-ключ"
+
+#~ msgid "Error"
+#~ msgstr "Помилка"
+
+#~ msgid "Headers"
+#~ msgstr "Заголовки"
+
+#~ msgid "Last Modified on"
+#~ msgstr "Востаннє змінено на"
+
+#~ msgid "Method"
+#~ msgstr "Метод"
+
+#~ msgid "Refresh Token"
+#~ msgstr "Оновити токен"
+
+#~ msgid "Response"
+#~ msgstr "Відповідь"
+
+#~ msgid "Token"
+#~ msgstr "Токен"
+
+#~ msgid "URL"
+#~ msgstr "URL"
+
+#~ msgid "Update API-key"
+#~ msgstr "Оновлення API-ключа"

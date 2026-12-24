@@ -197,7 +197,11 @@ rejected with ``422 validation_error``. Passing the related id(s)
 directly as an integer or a list of integers is always accepted and
 bypasses this restriction, since no field mapping is involved.
 One2many lines also support ``{"id": ..., "_delete": true}`` (hard
-delete) and ``{"id": ..., "_unlink": true}`` (detach only). Nested
+delete) and ``{"id": ..., "_unlink": true}`` (detach only). A line id
+must belong to the record being written or, for lines nested in another
+line, to that parent line, which must itself be given by ``id``;
+otherwise the request is rejected with ``422``. ``sync`` never removes
+absent lines of a nested one2many. Nested
 relation payloads are capped at 5 levels of depth; a deeper payload is
 rejected with ``422``. Inline creation of a related record still
 enforces the comodel's required fields.
@@ -249,6 +253,11 @@ Security
   ``code_snippet``, ``eval_source``, ``respect_acl`` or
   ``run_as_user_id`` - those keep whatever value a System
   administrator last left them at.
+- An endpoint that runs with elevated rights (``respect_acl`` disabled
+  or ``run_as_user_id`` set), or is used by such an endpoint as a data
+  endpoint (directly or through other data endpoints), can be changed or
+  deleted, together with its fields, only by a System administrator: a
+  data endpoint is read with the rights of the endpoint that uses it.
 - API key scoping: ``kw.api.key.custom_endpoint_ids`` restricts a key
   to the listed endpoints; empty means the key is accepted on every
   endpoint. A key scoped to other endpoints is rejected with ``403
@@ -340,22 +349,51 @@ The Import wizard (``kw.api.custom.endpoint.import.wizard``) accepts a
 JSON file (a single object or an array) and a mode:
 
 - ``upsert`` - updates the existing endpoint matched by ``api_name``,
-  or creates a new one if none matches;
+  or creates a new one if none matches. An archived endpoint is matched
+  too; ``active`` in the entry decides whether it is restored, and
+  without that key it stays archived;
 - ``create`` - always creates a new endpoint. If an endpoint with the
   same ``api_name`` already exists, the wizard does not detect the
   collision beforehand; the subsequent ``create()`` fails on the
   ``api_name_uniq`` constraint.
 
-For the restricted keys (``code_snippet``, ``eval_source``,
-``run_as_login``), an entry that omits the key entirely leaves the
-existing value untouched on update; an entry that includes the key
-with a meaningful value is imported as-is only when the importing user
-is a System administrator, and otherwise dropped (cleared to empty/
-``False``, with a server log warning) rather than failing the whole
-import. ``respect_acl`` behaves differently: for a non-System
+For the restricted endpoint keys (``code_snippet``, ``run_as_login``),
+an entry that omits the key entirely leaves the existing value untouched
+on update; an entry that includes the key is imported as-is only when the
+importing user is a System administrator, and otherwise the key is not
+written (with a server log warning if it has a value) rather than failing
+the whole import.
+
+``eval_source`` belongs to a field, and an update deletes the endpoint's
+fields and recreates them from the entry, so the stored expressions are
+never kept:
+
+- for a System administrator, the expressions come from the entry; a
+  field whose entry has no ``eval_source`` ends up with an empty
+  expression. This is the case for a file exported by a user who is not a
+  System administrator;
+- for any other importer, an existing endpoint (active or archived) with
+  an expression in any of its fields is left untouched and listed under
+  "Skipped". On other endpoints, ``eval_source`` from the entry is dropped
+  with a server log warning and the field is created with an empty
+  expression.
+
+An existing endpoint the importer may not change (see `Security`_) is
+left untouched and listed in the wizard result under "Skipped".
+``respect_acl`` behaves differently: for a non-System
 importer it is excluded from the write in every case, whether or not
 the entry contains it, so it is never modified by an import unless the
 importer holds System rights.
+
+``active`` and the log settings (``is_log_enabled``,
+``log_retention_period``, ``body_text_log_limit``, ``type``,
+``alert_on_error``, ``alert_min_code``, ``rate_limit_per_minute``,
+``alert_logins``) are written to the log source of the endpoint, which
+only a System administrator may change. For any other importer they are
+ignored with a server log warning: an existing endpoint keeps its
+values (an archived one stays archived) and a new one gets the defaults,
+so check its rate limit and logging after the import. A new endpoint
+with ``"active": false`` is not created and is listed under "Skipped".
 
 Migration from 1.x
 -------------------------------------------------------------------------

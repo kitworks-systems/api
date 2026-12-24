@@ -43,6 +43,11 @@ class AuthController(http.Controller):
                     'type': 'password', }
                 user.with_user(user)._check_credentials(
                     credential, {'interactive': False})
+                if user.share:
+                    _logger.info(
+                        'API token refused for portal/public user %r',
+                        login)
+                    raise AccessDenied()
         except AccessDenied as e:
             raise KwApiError('auth_error', 'Wrong login / password', e)
         except Exception as e:

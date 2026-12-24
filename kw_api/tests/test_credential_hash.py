@@ -32,8 +32,9 @@ class TestCredentialHash(TransactionCase):
             tokens.update_token(both=True)
 
     def test_get_by_refresh_token(self):
+        # env.user is OdooBot, which is archived: use an active user
         token = self.env['kw.api.token'].create({
-            'user_id': self.env.user.id})
+            'user_id': self.env.ref('base.user_admin').id})
         plain = token.update_token(both=True)
         found = self.env['kw.api.token'].get_by_refresh_token(
             plain['refresh_token'])

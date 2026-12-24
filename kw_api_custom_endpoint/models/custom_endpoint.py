@@ -28,6 +28,10 @@ from odoo.addons.kw_api.core.schema import validate_schema
 
 _logger = logging.getLogger(__name__)
 
+# (database name, endpoint id) pairs already warned about superuser
+# execution: one process can serve several databases
+_SUPERUSER_WARNED_ENDPOINT_IDS = set()
+
 OPERATOR_MAP = {
     'eq': '=',
     'not_eq': '!=',
@@ -66,6 +70,10 @@ _KW_IMPORT_OMIT = object()
 
 def _kw_has_meaningful_value(value):
     return bool(value) and bool(str(value).strip())
+
+
+def _kw_is_private_method(name):
+    return bool(name) and str(name).strip().startswith('_')
 
 
 class CustomEndpoint(models.Model):
@@ -190,16 +198,76 @@ class CustomEndpoint(models.Model):
                     'security settings (Respect ACL / Run as user) of '
                     'a custom endpoint.'))
 
+    def _kw_check_created_security_fields(self):
+        """Check the values the records were really created with: Odoo
+        takes missing values from default_* context keys, which are not
+        in the create() vals."""
+        if self.env.is_superuser():
+            return
+        vals_list = []
+        for rec in self.sudo():
+            vals = {'code_snippet': rec.code_snippet}
+            if rec._kw_is_privileged():
+                vals['respect_acl'] = rec.respect_acl
+            vals_list.append(vals)
+        self._kw_check_security_field_access(vals_list)
+
+    def _kw_is_privileged(self):
+        """True when the endpoint runs with elevated rights: as superuser
+        (respect_acl disabled) or as a run-as user."""
+        self.ensure_one()
+        rec = self.sudo()
+        return not rec.respect_acl or bool(rec.run_as_user_id)
+
+    def _kw_is_privileged_or_used(self):
+        """True when the endpoint is privileged, or a privileged one
+        reaches it through the data endpoints of its fields: a data
+        endpoint is read with the rights of the endpoint that uses it.
+        The links may form cycles, so every endpoint is visited once."""
+        self.ensure_one()
+        field_model = self.env['kw.api.custom.endpoint.field'].sudo()
+        seen = self.sudo().browse()
+        todo = self.sudo()
+        while todo:
+            if any(rec._kw_is_privileged() for rec in todo):
+                return True
+            seen |= todo
+            todo = field_model.search(
+                [('data_endpoint_id', 'in', todo.ids)]).endpoint_id - seen
+        return False
+
+    def _kw_is_locked_for_user(self):
+        self.ensure_one()
+        if self.env.is_superuser() \
+                or self.env.user.has_group('base.group_system'):
+            return False
+        return self._kw_is_privileged_or_used()
+
+    def _kw_check_privileged_access(self):
+        """Only System administrators may change or delete an endpoint
+        that runs with elevated rights, or is used by such an endpoint as
+        a data endpoint: otherwise an API admin could point it to any
+        model or method, or change the data it returns, and use those
+        rights."""
+        if any(rec._kw_is_locked_for_user() for rec in self):
+            raise AccessError(_(
+                'Only System administrators can change or delete a custom '
+                'endpoint that runs with elevated rights (Respect ACL '
+                'disabled or Run as user set) or is used by such an '
+                'endpoint as a data endpoint.'))
+
     @api.model_create_multi
     def create(self, vals_list):
         self._kw_check_security_field_access(vals_list)
         records = super().create(vals_list)
+        records._kw_check_created_security_fields()
         if any(v.get('route_path') for v in vals_list):
             self._kw_api_invalidate_routing()
         return records
 
     def write(self, vals):
         self._kw_check_security_field_access([vals])
+        self._kw_check_privileged_access()
         had_routes = any(self.mapped('route_path'))
         res = super().write(vals)
         routing_touched = 'route_path' in vals or (
@@ -209,11 +277,20 @@ class CustomEndpoint(models.Model):
         return res
 
     def unlink(self):
+        self._kw_check_privileged_access()
         had_routes = any(self.mapped('route_path'))
         res = super().unlink()
         if had_routes:
             self._kw_api_invalidate_routing()
         return res
+
+    @api.constrains('response_function')
+    def _check_response_function(self):
+        for obj in self:
+            if _kw_is_private_method(obj.response_function):
+                raise ValidationError(_(
+                    'Response function must be a public method: names '
+                    'starting with "_" are not allowed.'))
 
     @api.constrains('request_schema')
     def _check_request_schema(self):
@@ -281,6 +358,14 @@ class CustomEndpoint(models.Model):
         'type', 'alert_on_error', 'alert_min_code', 'rate_limit_per_minute',
     )
 
+    # written to the log source of the endpoint, which only System
+    # administrators may change ("active" is copied there by the mixin)
+    KW_IMPORT_SYSTEM_FIELDS = (
+        'active', 'is_log_enabled', 'log_retention_period',
+        'body_text_log_limit', 'type', 'alert_on_error', 'alert_min_code',
+        'rate_limit_per_minute',
+    )
+
     def _kw_export_dict(self):
         self.ensure_one()
         rec_sudo = self.sudo()
@@ -344,9 +429,17 @@ class CustomEndpoint(models.Model):
         Restricted values (code_snippet, run_as_login, respect_acl,
         eval_source) are silently dropped with a log warning when the
         importer is not a System administrator, instead of failing the
-        whole import. Restricted keys absent from the entry (e.g. exports
-        produced by a non-System administrator) are left untouched on
-        update instead of wiping the existing value."""
+        whole import. Restricted endpoint keys absent from the entry (e.g.
+        exports produced by a non-System administrator) are left untouched
+        on update instead of wiping the existing value; field lines are
+        always recreated from the entry, so an absent eval_source ends up
+        empty. The log settings and "active" (KW_IMPORT_SYSTEM_FIELDS,
+        alert_logins) are dropped the same way: an existing endpoint keeps
+        its values, a new one gets the defaults.
+
+        Entries the importer may not import (_kw_import_skip_reason) are
+        skipped with a reason in result['skipped']; the rest is
+        imported."""
         result = {'created': 0, 'updated': 0, 'skipped': []}
         is_system = self.env.user.has_group('base.group_system')
         by_api_name = {}
@@ -358,33 +451,38 @@ class CustomEndpoint(models.Model):
                 result['skipped'].append(
                     '%s (unknown model %r)' % (api_name, entry.get('model')))
                 continue
+            existing = self.with_context(active_test=False).search(
+                [('api_name', '=', api_name)], limit=1).with_env(self.env)
+            skip_reason = not is_system and self._kw_import_skip_reason(
+                entry, existing, mode)
+            if skip_reason:
+                result['skipped'].append(skip_reason)
+                continue
             vals = {f: entry[f] for f in self.KW_EXPORT_SCALAR_FIELDS
                     if f in entry}
             vals['model_id'] = model.id
             code_snippet = self._kw_import_restricted_value(
                 entry, 'code_snippet', is_system, api_name, 'code_snippet')
-            if code_snippet is not _KW_IMPORT_OMIT:
+            if is_system and code_snippet is not _KW_IMPORT_OMIT:
                 vals['code_snippet'] = code_snippet
-            if 'run_as_login' in entry:
-                run_as_login = entry.get('run_as_login')
-                if run_as_login and not is_system:
-                    _logger.warning(
-                        'Import of endpoint %s: run_as_login was dropped, '
-                        'only System administrators can import a run-as '
-                        'user.', api_name)
-                    run_as_login = False
+            if is_system and 'run_as_login' in entry:
                 vals['run_as_user_id'] = self._kw_user_by_login(
-                    run_as_login)
+                    entry.get('run_as_login'))
+            elif entry.get('run_as_login'):
+                _logger.warning(
+                    'Import of endpoint %s: run_as_login was dropped, '
+                    'only System administrators can import a run-as '
+                    'user.', api_name)
             if not is_system:
                 vals.pop('respect_acl', None)
-            if 'alert_logins' in entry:
+                self._kw_import_drop_system_fields(entry, vals, api_name)
+            elif 'alert_logins' in entry:
                 vals['alert_user_ids'] = [(6, 0, self._kw_users_by_logins(
                     entry.get('alert_logins') or []))]
             vals['field_ids'] = [
                 (0, 0, v) for v in self._kw_import_field_vals(
                     model.model, entry.get('fields') or [], is_system,
                     api_name)]
-            existing = self.search([('api_name', '=', api_name)], limit=1)
             if existing and mode == 'upsert':
                 existing.field_ids.unlink()
                 existing.write(vals)
@@ -396,6 +494,46 @@ class CustomEndpoint(models.Model):
             by_api_name[api_name] = endpoint
         self._kw_link_data_endpoints(entries, by_api_name)
         return result
+
+    @api.model
+    def _kw_import_skip_reason(self, entry, existing, mode):
+        """Return why an importer who is not a System administrator may
+        not import the entry, or False. ``existing`` is the endpoint with
+        the same api_name, active or archived."""
+        api_name = entry.get('api_name')
+        if not existing:
+            if entry.get('active', True):
+                return False
+            # "active" is dropped, the endpoint would be created active
+            return _(
+                '%(api_name)s (only a System administrator can import a '
+                'new inactive endpoint)', api_name=api_name)
+        if existing._kw_is_locked_for_user():
+            return _(
+                '%(api_name)s (only a System administrator can change '
+                'this endpoint)', api_name=api_name)
+        # sudo: eval_source is readable by System administrators only; it
+        # is only tested here, its text is not shown to the importer
+        if mode == 'upsert' and any(
+                _kw_has_meaningful_value(line.eval_source)
+                for line in existing.sudo().field_ids):
+            # the lines are recreated, which would lose the expressions
+            return _(
+                '%(api_name)s (only a System administrator can update an '
+                'endpoint with eval expressions in its fields)',
+                api_name=api_name)
+        return False
+
+    def _kw_import_drop_system_fields(self, entry, vals, api_name):
+        for name in self.KW_IMPORT_SYSTEM_FIELDS:
+            vals.pop(name, None)
+        dropped = [name for name in (
+            *self.KW_IMPORT_SYSTEM_FIELDS, 'alert_logins') if name in entry]
+        if dropped:
+            _logger.warning(
+                'Import of endpoint %s: %s were dropped, only System '
+                'administrators can import them.',
+                api_name, ', '.join(dropped))
 
     @staticmethod
     def _kw_import_restricted_value(entry, key, is_system, api_name, label):
@@ -490,8 +628,23 @@ class CustomEndpoint(models.Model):
         if self.run_as_user_id:
             return self.run_as_user_id.id
         if not self.respect_acl:
+            self._kw_warn_superuser_execution()
             return SUPERUSER_ID
         return self.env.ref('base.public_user').id
+
+    def _kw_warn_superuser_execution(self):
+        """Warn, once per database, endpoint and process, that the
+        endpoint runs with superuser rights (respect_acl disabled, no
+        run-as user)."""
+        self.ensure_one()
+        key = (self.env.cr.dbname, self.id)
+        if key in _SUPERUSER_WARNED_ENDPOINT_IDS:
+            return
+        _SUPERUSER_WARNED_ENDPOINT_IDS.add(key)
+        _logger.warning(
+            'Custom endpoint %r runs requests as superuser (respect_acl is '
+            'disabled and no run-as user is set); enable respect_acl or set '
+            'a run-as user', self.api_name)
 
     @api.onchange('model_id')
     def onchange_model_id(self):
@@ -742,6 +895,11 @@ class CustomEndpoint(models.Model):
         if self.kind == 'code':
             return self._exec_code_snippet(ctx, obj_id=obj_id, **kw)
         if self.kind == 'function':
+            if _kw_is_private_method(self.response_function):
+                _logger.warning(
+                    'Custom endpoint "%s" refused: response function "%s" '
+                    'is private', self.api_name, self.response_function)
+                raise KwApiError('endpoint_error', 'Wrong Settings')
             try:
                 return self.data_response(
                     ctx,
@@ -1098,11 +1256,26 @@ class CustomEndpointField(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         self._kw_check_eval_source_access(vals_list)
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        # kw: checked on the created records, because endpoint_id and
+        # eval_source may come from default_* context keys, not from vals
+        if not self.env.is_superuser():
+            records._kw_check_eval_source_access(
+                [{'eval_source': rec.eval_source} for rec in records.sudo()])
+        records.endpoint_id._kw_check_privileged_access()
+        return records
 
     def write(self, vals):
         self._kw_check_eval_source_access([vals])
+        endpoints = self.endpoint_id
+        if vals.get('endpoint_id'):
+            endpoints |= endpoints.browse(vals['endpoint_id'])
+        endpoints._kw_check_privileged_access()
         return super().write(vals)
+
+    def unlink(self):
+        self.endpoint_id._kw_check_privileged_access()
+        return super().unlink()
 
     @api.private
     def kw_match_field(self):
@@ -1201,3 +1374,21 @@ class CustomEndpointFieldDefaultM2M(models.Model):
     def _selection_reference_models(self):
         models_data = self.env['ir.model'].sudo().search([])
         return [(m.model, m.name) for m in models_data]
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        # kw: field_id may come from the default_field_id context key
+        records.field_id.endpoint_id._kw_check_privileged_access()
+        return records
+
+    def write(self, vals):
+        fields_ = self.field_id
+        if vals.get('field_id'):
+            fields_ |= fields_.browse(vals['field_id'])
+        fields_.endpoint_id._kw_check_privileged_access()
+        return super().write(vals)
+
+    def unlink(self):
+        self.field_id.endpoint_id._kw_check_privileged_access()
+        return super().unlink()

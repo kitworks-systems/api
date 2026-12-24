@@ -36,7 +36,7 @@ Required Modules
 External Dependencies
 ---------------------
 
-* **Swagger UI** (loaded via CDN) - No local installation required
+* **Swagger UI** (bundled in ``static/lib/swagger-ui``) - No CDN or internet access required
 
 Installation
 ============

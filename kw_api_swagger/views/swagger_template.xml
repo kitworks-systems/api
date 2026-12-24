@@ -9,9 +9,9 @@
             <div class="container">
                 <div id="swagger-ui"></div>
             </div>
-            <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-bundle.js"></script>
-            <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui-standalone-preset.js"></script>
-            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist/swagger-ui.css"/>
+            <script src="/kw_api_swagger/static/lib/swagger-ui/swagger-ui-bundle.js"></script>
+            <script src="/kw_api_swagger/static/lib/swagger-ui/swagger-ui-standalone-preset.js"></script>
+            <link rel="stylesheet" href="/kw_api_swagger/static/lib/swagger-ui/swagger-ui.css"/>
             <script type="text/javascript">
                 window.onload = function() {
                     const ui = SwaggerUIBundle({

@@ -14,8 +14,11 @@ from .response import KwApiResponse
 
 _logger = logging.getLogger(__name__)
 
-SENSITIVE_HEADERS = ('authorization', 'access_token', 'api_key')
+SENSITIVE_HEADERS = ('authorization', 'access_token', 'api_key', 'cookie')
 MASK = '***'
+BODY_NOT_STORED = (
+    '<not stored: the body is kept only for a completed request that '
+    'passed the access checks>')
 
 # Keyword arguments the internal search plumbing (kw.api.alien.api_search /
 # api_search_count, see kw_api/models/mixin.py) passes explicitly. Clients
@@ -104,7 +107,8 @@ class KwApiContext:
         log_body = self.routing.get('kw_log_body', True)
         body = httprequest.get_data(as_text=True) if log_body else MASK
         if log_body:
-            body = self._truncate_body(body)
+            # PostgreSQL refuses text with NUL characters
+            body = self._truncate_body(body.replace('\x00', ''))
         return {
             'name': httprequest.url,
             'method': httprequest.method,
@@ -114,6 +118,21 @@ class KwApiContext:
             'login': self.auth.login,
             'ip': httprequest.remote_addr or '',
         }
+
+    def begin_log(self):
+        """Create the log row without the request body. The body is held
+        back and written when the request finishes, and only if it passed
+        the rate limit and authentication checks (allow_log_body): a
+        rejected anonymous request cannot fill the log with its body."""
+        vals = self.build_log_vals()
+        body = vals.get('request_body')
+        if body and body != MASK:
+            vals['request_body'] = BODY_NOT_STORED
+            self.logger.pending_request_body = body
+        self.logger.begin(vals)
+
+    def allow_log_body(self, allowed=True):
+        self.logger.request_body_allowed = allowed
 
     def _truncate_body(self, body):
         source = self.logger.source

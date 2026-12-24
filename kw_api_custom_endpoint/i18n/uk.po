@@ -6,55 +6,135 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 17.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2023-05-08 08:21+0000\n"
+"POT-Creation-Date: 2026-12-23 14:41+0000\n"
 "PO-Revision-Date: 2023-05-08 08:21+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
+"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
 
 #. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid "%(api_name)s (only a System administrator can change this endpoint)"
+msgstr ""
+"%(api_name)s (змінювати цю кінцеву точку може лише системний адміністратор)"
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid ""
+"%(api_name)s (only a System administrator can import a new inactive endpoint)"
+msgstr ""
+"%(api_name)s (імпортувати нову неактивну кінцеву точку може лише системний "
+"адміністратор)"
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid ""
+"%(api_name)s (only a System administrator can update an endpoint with eval "
+"expressions in its fields)"
+msgstr ""
+"%(api_name)s (оновлювати кінцеву точку з eval-виразами в полях може лише "
+"системний адміністратор)"
+
+#. module: kw_api_custom_endpoint
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
 msgid ""
 "<code style=\"white-space: pre-wrap\">\n"
-"partner_name = record.name + '_code'\n"
-"env['res.partner'].create({'name': partner_name})\n"
+"                                            partner_name = record.name + "
+"'_code'\n"
+"                                            env['res.partner']."
+"create({'name': partner_name})\n"
 "                                        </code>"
 msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
-msgid "<code>env</code>: Odoo Environment on which the action is triggered"
+msgid ""
+"<code>\n"
+"                                                env\n"
+"                                            </code>\n"
+"                                            : Odoo Environment on which the "
+"action is triggered"
 msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
 msgid ""
-"<code>float_compare</code>, <code>round</code>, <code>is_zero</code>: Odoo\n"
-"                                function to compare floats based on\n"
-"                                specific precisions"
+"<code>\n"
+"                                                float_compare\n"
+"                                            </code>\n"
+"                                            ,\n"
+"                                            <code>\n"
+"                                                round\n"
+"                                            </code>\n"
+"                                            ,\n"
+"                                            <code>\n"
+"                                                is_zero\n"
+"                                            </code>\n"
+"                                            : Odoo\n"
+"                                            function to compare floats based "
+"on\n"
+"                                            specific precisions"
 msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
 msgid ""
-"<code>model</code>: Odoo Model of the record on which the action is "
-"triggered; is a void recordset"
+"<code>\n"
+"                                                model\n"
+"                                            </code>\n"
+"                                            : Odoo Model of the record on "
+"which the action is triggered; is a void\n"
+"                                            recordset"
 msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
 msgid ""
-"<code>record</code>: record on which the action is triggered; may be void"
+"<code>\n"
+"                                                record\n"
+"                                            </code>\n"
+"                                            : record on which the action is "
+"triggered; may be void"
 msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
 msgid ""
-"<code>time</code>, <code>datetime</code>, <code>dateutil</code>, "
-"<code>pytz</code>: useful Python libraries"
+"<code>\n"
+"                                                time\n"
+"                                            </code>\n"
+"                                            ,\n"
+"                                            <code>\n"
+"                                                datetime\n"
+"                                            </code>\n"
+"                                            ,\n"
+"                                            <code>\n"
+"                                                dateutil\n"
+"                                            </code>\n"
+"                                            ,\n"
+"                                            <code>\n"
+"                                                pytz\n"
+"                                            </code>\n"
+"                                            : useful Python libraries"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
+msgid ""
+"<span class=\"o_stat_text\" invisible=\"logs_count == 1\">\n"
+"                                    Logs\n"
+"                                </span>\n"
+"                                <span class=\"o_stat_text\" "
+"invisible=\"logs_count &gt; 1\">\n"
+"                                    Log\n"
+"                                </span>"
 msgstr ""
 
 #. module: kw_api_custom_endpoint
@@ -68,9 +148,50 @@ msgid "API custom endpoint field"
 msgstr "Користувацьке поле кінцевої точки API"
 
 #. module: kw_api_custom_endpoint
+#: model:ir.model.constraint,message:kw_api_custom_endpoint.constraint_kw_api_custom_endpoint_api_name_uniq
+msgid ""
+"API name must be unique: it defines the /kw_api/custom/<api_name> route."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model,name:kw_api_custom_endpoint.model_kw_api_key
+msgid "API-key"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__active
 msgid "Active"
 msgstr "Активний"
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__alert_last_sent
+msgid "Alert Last Sent"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__alert_min_code
+msgid "Alert Min Code"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__alert_on_error
+msgid "Alert On Error"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__alert_throttle_minutes
+msgid "Alert Throttle Minutes"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__alert_user_ids
+msgid "Alert recipients"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_key__custom_endpoint_ids
+msgid "Allowed endpoints"
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__api_name
@@ -78,21 +199,74 @@ msgid "Api Name"
 msgstr "Ім'я API"
 
 #. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__body_text_log_limit
+msgid "Body limit, Kb"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_import_wizard_form
+msgid "Close"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint__kind__code
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
 msgid "Code"
 msgstr "Код"
 
 #. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__code_snippet
+msgid "Code Snippet"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__match_field
+msgid ""
+"Comodel field used to match inbound relational values for \"Find or "
+"Create\" / external-key resolution. Defaults to the data endpoint's Model ID "
+"Field, or \"id\"."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__relation_display_field_id
+msgid ""
+"Comodel field whose value is returned for \"Single field value\". For "
+"many2one the value is returned directly; for x2many a list of values is "
+"returned."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__inbound_relation_mode__create
+msgid "Create"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_import_wizard__mode__create
+msgid "Create new only"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__create_uid
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__create_uid
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__create_uid
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__create_uid
 msgid "Created by"
 msgstr "Створено"
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__create_date
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__create_date
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__create_date
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__create_date
 msgid "Created on"
 msgstr "Створено на"
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/wizards/import_wizard.py:0
+msgid "Created: %(c)s, Updated: %(u)s"
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model:ir.actions.act_window,name:kw_api_custom_endpoint.kw_api_custom_endpoint_act_window
@@ -106,14 +280,67 @@ msgid "Data Endpoint"
 msgstr "Кінцева точка даних"
 
 #. module: kw_api_custom_endpoint
-#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__description
-#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
-msgid "Description"
-msgstr "Опис"
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__relation_display__data_endpoint
+msgid "Data endpoint"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_m2m_ids
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_selection_id
+msgid "Default Value"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_boolean
+msgid "Default Value (boolean)"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_date
+msgid "Default Value (date)"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_datetime
+msgid "Default Value (datetime)"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_float
+msgid "Default Value (float)"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_integer
+msgid "Default Value (integer)"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_many2one_id
+msgid "Default Value (record)"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_char
+msgid "Default Value (text)"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model,name:kw_api_custom_endpoint.model_kw_api_custom_endpoint_field_default_m2m
+msgid "Default value item for many2many/one2many field"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__sequence
+msgid ""
+"Determines the order of sources in the list view. Lower numbers appear first."
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__display_name
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__display_name
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__display_name
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__display_name
 msgid "Display Name"
 msgstr "Ім'я користувача"
 
@@ -144,11 +371,25 @@ msgstr "Приклад коду на Python"
 
 #. module: kw_api_custom_endpoint
 #. odoo-python
-#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+#: code:addons/kw_api_custom_endpoint/wizards/import_wizard.py:0
+msgid "Expected a JSON array of endpoints"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
+msgid "Export JSON"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.actions.server,name:kw_api_custom_endpoint.action_kw_api_custom_endpoint_export
+msgid "Export endpoints (JSON)"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__field_ids
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__field_id
 #: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__kind__field
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
-#, python-format
 msgid "Field"
 msgstr "Поле"
 
@@ -163,13 +404,25 @@ msgid "Field Type"
 msgstr "Тип поля"
 
 #. module: kw_api_custom_endpoint
-#. odoo-python
-#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
 #: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint__kind__fields
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
-#, python-format
 msgid "Fields"
 msgstr "Поля"
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__filename
+msgid "Filename"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__inbound_relation_mode__find_update_or_create
+msgid "Find & Update or Create"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__inbound_relation_mode__find_or_create
+msgid "Find or Create"
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__relation
@@ -177,10 +430,20 @@ msgid "For relationship fields, the technical name of the target model"
 msgstr "Для полів зв'язку - технічна назва цільової моделі"
 
 #. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__force_response_tz
+msgid "Force Response Tz"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint__kind__function
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
 msgid "Function"
 msgstr "Функція"
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model,name:kw_api_custom_endpoint.model_ir_http
+msgid "HTTP Routing"
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
@@ -195,8 +458,84 @@ msgstr "Допомога з виразами Python"
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__id
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__id
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__id
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__id
 msgid "ID"
 msgstr "ID"
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__relation_display__id_name
+msgid "ID & name"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__relation_display__id_date
+msgid "ID & write_date"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__relation_display__id_name_date
+msgid "ID, name & write_date"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__is_required
+msgid "If active this field is required for incoming request."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__is_set_default_value
+msgid ""
+"If active this field is set default value for incoming request if necessary "
+"parameter is empty."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__is_log_enabled
+msgid ""
+"If enabled, all HTTP requests on this source will be stored in the HTTP "
+"Request Log. Disable to temporarily stop logging without removing the source."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__respect_acl
+msgid ""
+"If enabled, requests are executed with the access rights of the token user "
+"(or the public user). If disabled, requests run with elevated rights as in "
+"earlier versions. Only System administrators can change this."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__body_text_log_limit
+msgid ""
+"If request or response body data bigger then limit, it will be stored as an "
+"attachment file instead of text field. This helps to manage database size "
+"and performance."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_key__custom_endpoint_ids
+msgid ""
+"If set, the key is accepted only on the listed custom endpoints. Empty means "
+"the key is accepted everywhere."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_import_wizard_form
+msgid "Import"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model,name:kw_api_custom_endpoint.model_kw_api_custom_endpoint_import_wizard
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_import_wizard_form
+msgid "Import API custom endpoints"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.actions.act_window,name:kw_api_custom_endpoint.kw_api_custom_endpoint_import_action
+#: model:ir.ui.menu,name:kw_api_custom_endpoint.kw_api_custom_endpoint_import_menu
+msgid "Import endpoints"
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__inbound_api_name
@@ -207,6 +546,28 @@ msgstr "Ім'я вхідного API"
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__inbound_name
 msgid "Inbound Name"
 msgstr "Вхідне ім'я"
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__inbound_relation_mode
+msgid "Inbound Relation Mode"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__inbound_relation_mode
+msgid ""
+"Inbound write behaviour for relational fields. \"Link / Update\" links "
+"existing (m2m replace, o2m add/update). \"Link only\" never creates. "
+"\"Create\" allows inline creation. \"Find or Create\" matches by the match "
+"field then links or creates. \"Find & Update or Create\" matches by the "
+"match field then updates the existing record with the payload (or creates "
+"it). \"Sync\" (o2m) also removes lines absent from the payload."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/wizards/import_wizard.py:0
+msgid "Invalid JSON file: %s"
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__is_api_key_required
@@ -254,6 +615,21 @@ msgid "Is Paginated"
 msgstr "Розбито на сторінки"
 
 #. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__is_required
+msgid "Is Required"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__is_searchable
+msgid "Is Searchable"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__is_set_default_value
+msgid "Is Set Default Value"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__is_token_required
 msgid "Is Token Required"
 msgstr "Чи потрібен токен"
@@ -264,28 +640,94 @@ msgid "Is Update Enabled"
 msgstr "Чи ввімкнено оновлення"
 
 #. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__file
+msgid "JSON file"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__kind
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__kind
 msgid "Kind"
 msgstr ""
 
 #. module: kw_api_custom_endpoint
-#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint____last_update
-#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field____last_update
-msgid "Last Modified on"
-msgstr "Востаннє змінено на"
-
-#. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__write_uid
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__write_uid
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__write_uid
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__write_uid
 msgid "Last Updated by"
 msgstr "Останнє оновлення"
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__write_date
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__write_date
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__write_date
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__write_date
 msgid "Last Updated on"
 msgstr "Останнє оновлення на"
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__inbound_relation_mode__link_update
+msgid "Link / Update"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__inbound_relation_mode__link
+msgid "Link only"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__log_retention_period
+msgid ""
+"Log Retention Period in days, after this date logs will be removed "
+"automatically by the cleanup cron job. Set to 0 to keep logs indefinitely."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__is_log_enabled
+msgid "Log enabled"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
+msgid "Logging"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__logs_count
+msgid "Logs count"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__match_field
+msgid "Match Field"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__rate_limit_per_minute
+msgid ""
+"Maximum requests per minute per client ip, 0 disables the limit. Enforced "
+"only while logging is enabled. Behind a reverse proxy, Odoo must run with "
+"proxy_mode enabled and the proxy must send X-Forwarded-Host (without it Odoo "
+"ignores proxy_mode) and X-Forwarded-For, otherwise all clients share the "
+"proxy address and the limit."
+msgstr ""
+"Максимальна кількість запитів на хвилину з однієї IP-адреси клієнта, 0 "
+"вимикає ліміт. Діє лише при ввімкненому логуванні. За зворотним проксі Odoo "
+"має працювати з увімкненим proxy_mode, а проксі має передавати X-Forwarded-"
+"Host (без нього Odoo ігнорує proxy_mode) і X-Forwarded-For, інакше всі "
+"клієнти мають спільну адресу проксі і спільний ліміт."
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__alert_throttle_minutes
+msgid ""
+"Minimum time between two alert emails for this source, 0 disables throttling."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__mode
+msgid "Mode"
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__model_id
@@ -300,9 +742,83 @@ msgid "Model Field"
 msgstr "Модельне поле"
 
 #. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__model_id_field
+msgid "Model ID Field"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid "Model ID Field must be integer or char"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid "Model ID Field not found in Model"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__name
 msgid "Name"
 msgstr "Назва"
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__relation_display__id_only
+msgid "Only ID"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid ""
+"Only System administrators can change or delete a custom endpoint that runs "
+"with elevated rights (Respect ACL disabled or Run as user set) or is used by "
+"such an endpoint as a data endpoint."
+msgstr ""
+"Лише системні адміністратори можуть змінювати або видаляти користувацьку "
+"кінцеву точку, що працює з підвищеними правами (вимкнено «Respect Acl» або "
+"задано «Run As User») або використовується такою кінцевою точкою як кінцева "
+"точка даних."
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid ""
+"Only System administrators can change the security settings (Respect ACL / "
+"Run as user) of a custom endpoint."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid ""
+"Only System administrators can set the code snippet of a custom endpoint."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid ""
+"Only System administrators can set the eval source of a custom endpoint "
+"field."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__request_schema
+msgid ""
+"Optional JSON Schema subset (type, required, properties, items, enum) "
+"validated against the request body of create and update operations. Invalid "
+"requests get 422."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__route_path
+msgid ""
+"Optional custom URL path served by this endpoint in addition to /kw_api/"
+"custom/<api_name>, e.g. /api/v1/partners. Applied to all workers without "
+"restart."
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__outbound_api_name
@@ -315,9 +831,88 @@ msgid "Outbound Name"
 msgstr "Вихідна назва"
 
 #. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
+msgid "Permits"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__relation_display__pure_id
+msgid "Pure ID"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__code_snippet
+msgid ""
+"Python code executed with safe_eval for \"Code\" endpoints. Available: env, "
+"model, endpoint, ctx, data, params, obj_id, request_method, json, time, "
+"datetime, dateutil, pytz, KwApiError, UserError. Assign a dict to the "
+"\"result\" variable: {\"payload\": ..., \"status_code\": 200}."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__rate_limit_per_minute
+msgid "Rate Limit Per Minute"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__kw_http_request_log_source_id
+msgid ""
+"Reference to the log source configuration. Defines logging settings such as "
+"retention period and body size limits."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__relation
 msgid "Related Model"
 msgstr "Споріднена модель"
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__relation_display
+msgid "Relation Display"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__relation_display_field_id
+msgid "Relation Display Field"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__relation_model_id
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__relation_model_id
+msgid "Relation Model"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__request_schema
+msgid "Request Schema"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid "Request schema is not valid JSON: %s"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid "Request schema must be a JSON object"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__kw_http_request_log_source_id
+msgid "Request source"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
+msgid "Requirements"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__respect_acl
+msgid "Respect Acl"
+msgstr ""
 
 #. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__response_function
@@ -325,13 +920,178 @@ msgid "Response Function"
 msgstr "Функція реагування"
 
 #. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
+msgid "Response format"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid ""
+"Response function must be a public method: names starting with \"_\" are not "
+"allowed."
+msgstr ""
+"Функція реагування має бути публічним методом: назви, що починаються з «_», "
+"не дозволені."
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_import_wizard__result_summary
+msgid "Result Summary"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__log_retention_period
+msgid "Retention time, days"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__route_path
+msgid "Route Path"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.constraint,message:kw_api_custom_endpoint.constraint_kw_api_custom_endpoint_route_path_uniq
+msgid "Route path must be unique"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid "Route path must not start with %s"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid ""
+"Route path must start with \"/\" and contain only letters, digits, \"_\" and "
+"\"-\" in each \"/\"-separated segment (no dynamic converters, no trailing or "
+"repeated slashes)"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__run_as_user_id
+msgid "Run As User"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
+msgid "Security"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field__default_value_many2one_id
+msgid ""
+"Select a record; the model is determined automatically from the chosen field."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__alert_on_error
+msgid ""
+"Send an email to the alert recipients when a request is logged with a "
+"response code above the threshold."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__sequence
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__sequence
+msgid "Sequence"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__relation_display__single_field
+msgid "Single field value"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/wizards/import_wizard.py:0
+msgid "Skipped:"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_field__inbound_relation_mode__sync
+msgid "Sync"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,help:kw_api_custom_endpoint.field_kw_api_custom_endpoint__run_as_user_id
+msgid ""
+"Technical user used to execute requests when no authenticated user applies. "
+"Takes precedence over the legacy superuser fallback of disabled \"Respect "
+"ACL\". Only System administrators can change this."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid "The record with ID %(record_id)s does not exist in model %(model)s."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#. odoo-python
+#: code:addons/kw_api_custom_endpoint/models/custom_endpoint.py:0
+msgid "The selected value does not belong to field %s."
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__type
+msgid "Type"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields.selection,name:kw_api_custom_endpoint.selection__kw_api_custom_endpoint_import_wizard__mode__upsert
+msgid "Update existing by API name"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint__url
 msgid "Url"
 msgstr "Url"
 
 #. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
+msgid "Validation"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model:ir.model.fields,field_description:kw_api_custom_endpoint.field_kw_api_custom_endpoint_field_default_m2m__value_ref
+msgid "Value Ref"
+msgstr ""
+
+#. module: kw_api_custom_endpoint
 #: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_field_form
 msgid ""
-"Various fields may use Python code or Python expressions. The following "
-"variables can be used:"
+"Various fields may use Python code or Python expressions. The following\n"
+"                                        variables can be used:"
 msgstr ""
+
+#. module: kw_api_custom_endpoint
+#: model_terms:ir.ui.view,arch_db:kw_api_custom_endpoint.kw_api_custom_endpoint_form
+msgid "{\"type\": \"object\", \"required\": [\"name\"]}"
+msgstr ""
+
+#~ msgid ""
+#~ "Maximum requests per minute per client ip, 0 disables the limit. Enforced "
+#~ "only while logging is enabled. Behind a reverse proxy, Odoo must run with "
+#~ "proxy_mode enabled, otherwise all clients share the proxy address and the "
+#~ "limit."
+#~ msgstr ""
+#~ "Максимальна кількість запитів на хвилину з однієї IP-адреси клієнта, 0 "
+#~ "вимикає ліміт. Діє лише при ввімкненому логуванні. За зворотним проксі "
+#~ "Odoo має працювати з увімкненим proxy_mode, інакше всі клієнти мають "
+#~ "спільну адресу проксі і спільний ліміт."
+
+#~ msgid ""
+#~ "Only System administrators can change or delete a custom endpoint that "
+#~ "runs with elevated rights (Respect ACL disabled or Run as user set)."
+#~ msgstr ""
+#~ "Лише системні адміністратори можуть змінювати або видаляти користувацьку "
+#~ "кінцеву точку, що працює з підвищеними правами (вимкнено «Respect Acl» "
+#~ "або задано «Run As User»)."
+
+#~ msgid "Description"
+#~ msgstr "Опис"
+
+#~ msgid "Last Modified on"
+#~ msgstr "Востаннє змінено на"
