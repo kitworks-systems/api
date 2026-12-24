@@ -36,8 +36,8 @@ REMOTE_METHODS = {
     ENDPOINT_MODEL: {
         'action_export_json', 'action_view_logs', 'check_model_id_field',
         'create', 'onchange_model_id', 'unlink', 'write'},
-    FIELD_MODEL: {'create', 'write'},
-    DEFAULT_M2M_MODEL: set(),
+    FIELD_MODEL: {'create', 'unlink', 'write'},
+    DEFAULT_M2M_MODEL: {'create', 'unlink', 'write'},
     WIZARD_MODEL: {'action_import'},
 }
 BUTTONS = ('action_export_json', 'action_view_logs')
@@ -154,6 +154,26 @@ class TestEndpointRemoteAccess(HttpCase):
                     response = self._call_kw(
                         ENDPOINT_MODEL, method,
                         [self.records[ENDPOINT_MODEL].ids])
+                    self.assertIn('error', response)
+                    self.assertEqual(
+                        response['error']['data']['name'],
+                        'odoo.exceptions.AccessError')
+
+    def test_orm_overrides_follow_access_rights(self):
+        field = self.records[FIELD_MODEL]
+        item = self.env[DEFAULT_M2M_MODEL].create({'field_id': field.id})
+        calls = (
+            (FIELD_MODEL, 'unlink', [field.ids]),
+            (DEFAULT_M2M_MODEL, 'create', [[{'field_id': field.id}]]),
+            (DEFAULT_M2M_MODEL, 'write', [item.ids, {'sequence': 1}]),
+            (DEFAULT_M2M_MODEL, 'unlink', [item.ids]),
+        )
+        for login in (
+                'endpoint_portal', 'endpoint_internal', 'endpoint_api_user'):
+            self.authenticate(login, login)
+            for model, method, args in calls:
+                with self.subTest(login=login, model=model, method=method):
+                    response = self._call_kw(model, method, args)
                     self.assertIn('error', response)
                     self.assertEqual(
                         response['error']['data']['name'],

@@ -67,6 +67,8 @@ BASE_ENDPOINTS = {
         'post': {
             'tags': ['attachment'],
             'summary': 'Upload a file',
+            'description': 'Always requires an API key.',
+            'security': [{'BearerAuth': []}],
             'requestBody': {'required': True, 'content': {
                 'multipart/form-data': {'schema': {
                     'type': 'object',
@@ -84,6 +86,7 @@ BASE_ENDPOINTS = {
                             'originalFileName': {'type': 'string'},
                             'sizeKb': {'type': 'number'},
                         }}}}},
+                '401': {'description': 'No or invalid API key'},
             },
         },
     },
@@ -91,12 +94,16 @@ BASE_ENDPOINTS = {
         'get': {
             'tags': ['attachment'],
             'summary': 'Get file info and data',
+            'description': 'Requires an API key unless "Public attachment '
+                           'access" is enabled in API settings.',
+            'security': [{'BearerAuth': []}],
             'parameters': [{
                 'name': 'file_id', 'in': 'path', 'required': True,
                 'schema': {'type': 'integer'}}],
             'responses': {
                 '200': {'description': 'File info'},
                 '400': {'description': 'File is missing'},
+                '401': {'description': 'No or invalid API key'},
             },
         },
     },

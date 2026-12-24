@@ -62,7 +62,9 @@ class KwApiAuth:
         if routing.get('kw_token') and token_candidate:
             token = env['kw.api.token'].sudo().search(
                 [('name', '=', credential_hash(token_candidate))], limit=1)
-            if token and not token.is_expired:
+            if token and not token.is_expired \
+                    and token.user_id.active \
+                    and not token.user_id.share:
                 ctx.token = token
                 ctx.user = token.user_id
         if routing.get('kw_api_key') and api_key_candidate:

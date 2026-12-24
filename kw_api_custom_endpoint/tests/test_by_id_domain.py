@@ -367,3 +367,31 @@ class TestByIdDomain(HttpCase):
             response = self._delete(self.p_active.id)
         self._assert_domain_refused(response)
         self.assertTrue(self._db_exists(self.p_active))
+
+    # ---------- row 10: delete disabled on the endpoint ----------
+
+    def _assert_delete_forbidden(self, response):
+        self.assertEqual(response.status_code, 403, response.text)
+        self.assertEqual(response.json()['error']['code'], 'forbidden')
+
+    def test_10_delete_disabled_with_id(self):
+        """A disabled delete refuses a DELETE by id and keeps the row."""
+        self.endpoint.is_delete_enabled = False
+        response = self._delete(self.p_active.id)
+        self._assert_delete_forbidden(response)
+        self.assertTrue(self._db_exists(self.p_active))
+
+    def test_10_delete_disabled_without_id(self):
+        """A disabled delete refuses a no-id DELETE too.
+
+        The permission check must not depend on an id being present: a
+        no-id DELETE used to skip it and reach delete() anyway.
+        """
+        target = self.env['res.partner'].sudo().create({
+            'name': 'By-id delete disabled'})
+        endpoint = self._ref_endpoint(
+            'test_by_id_ref_delete_disabled', target,
+            is_delete_enabled=False)
+        response = self._delete_without_id(endpoint)
+        self._assert_delete_forbidden(response)
+        self.assertTrue(self._db_exists(target))

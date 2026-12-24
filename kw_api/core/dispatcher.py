@@ -5,7 +5,7 @@ from werkzeug.exceptions import HTTPException
 
 from odoo import http
 from odoo.exceptions import (
-    AccessDenied, AccessError, MissingError, UserError, )
+    AccessDenied, AccessError, MissingError, UserError, ValidationError, )
 from odoo.http import Dispatcher, Response
 
 from .auth import KwApiAuth
@@ -15,9 +15,14 @@ from .response import KwApiResponse
 
 _logger = logging.getLogger(__name__)
 
+# kw: the database error text names constraints, columns and the values of
+# other records, so the client gets this; the details go to the logs
+INTEGRITY_ERROR_MESSAGE = 'Data integrity error'
+
 KW_ROUTING_KEYS = (
     'kw_token', 'kw_api_key', 'kw_paginate', 'kw_get_json',
     'kw_log_source', 'kw_dynamic_auth', 'kw_defer_log', 'kw_log_body',
+    'kw_defer_log_body',
 )
 
 ODOO_EXCEPTION_MAP = (
@@ -85,15 +90,19 @@ class KwApiDispatcher(Dispatcher):
         routing = rule.endpoint.routing
         self.ctx = KwApiContext(self.request, routing)
         self._early_error = None
+        self._endpoint_error = None
         try:
             self.ctx.check_content_length()
             self.ctx.apply_lang()
             if not routing.get('kw_defer_log'):
-                self.ctx.logger.begin(self.ctx.build_log_vals())
+                self.ctx.begin_log()
             if not routing.get('kw_dynamic_auth'):
+                # kw: rate limit first, so anonymous requests are limited
+                self.ctx.enforce_rate_limit()
                 self.ctx.require_token()
                 self.ctx.require_api_key()
-                self.ctx.enforce_rate_limit()
+                if not routing.get('kw_defer_log_body'):
+                    self.ctx.allow_log_body()
             KwApiAuth.apply_to_env(self.request, self.ctx.auth)
             if not routing.get('kw_dynamic_auth'):
                 self.ctx.parse_body()
@@ -125,8 +134,13 @@ class KwApiDispatcher(Dispatcher):
             return self.ctx.response.from_kw_error(e)
         except IntegrityError as e:
             self.request.env.cr.rollback()
+            _logger.warning('KwApi integrity error: %s', e)
             return self.ctx.response.error(
-                'error', str(e.args[0] if e.args else e), 400)
+                'error', INTEGRITY_ERROR_MESSAGE, 400)
+        except UserError as e:
+            # raised by the endpoint itself, see _get_integrity_error()
+            self._endpoint_error = e
+            raise
         if isinstance(result, Response):
             return result
         return self.ctx.response.ok(result)
@@ -147,6 +161,23 @@ class KwApiDispatcher(Dispatcher):
                 code=response.status_code, response_body=body)
         return super().post_dispatch(response)
 
+    def _get_integrity_error(self, exc):
+        """Return the database integrity error behind ``exc``, if any.
+
+        An error of the final flush, after the endpoint has returned, is
+        wrapped by Odoo (odoo.service.model.retrying) into a
+        ValidationError with the database details in its text. An error
+        the endpoint raised itself is not a wrapper, even when it was
+        raised from an IntegrityError: its text is meant for the client.
+        """
+        if isinstance(exc, IntegrityError):
+            return exc
+        if isinstance(exc, ValidationError) \
+                and exc is not getattr(self, '_endpoint_error', None) \
+                and isinstance(exc.__cause__, IntegrityError):
+            return exc.__cause__
+        return None
+
     def handle_error(self, exc):
         ctx = getattr(self, 'ctx', None)
         responder = ctx.response if ctx else KwApiResponse(self.request.env)
@@ -156,11 +187,12 @@ class KwApiDispatcher(Dispatcher):
                     code=exc.http_status,
                     error=str(exc.debug_message or exc.user_message))
             return responder.from_kw_error(exc)
-        if isinstance(exc, IntegrityError) and ctx:
+        integrity_error = self._get_integrity_error(exc)
+        if integrity_error and ctx:
             self.request.env.cr.rollback()
-            ctx.logger.finish(code=400, error=repr(exc))
-            return responder.error(
-                'error', str(exc.args[0] if exc.args else exc), 400)
+            _logger.warning('KwApi integrity error: %s', integrity_error)
+            ctx.logger.finish(code=400, error=repr(integrity_error))
+            return responder.error('error', INTEGRITY_ERROR_MESSAGE, 400)
         for exc_classes, code, status in ODOO_EXCEPTION_MAP:
             if isinstance(exc, exc_classes):
                 message = str(exc.args[0] if exc.args else exc)

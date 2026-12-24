@@ -20,4 +20,8 @@ class HTTPRequestLogSource(models.Model):
         readonly=True, copy=False, )
     rate_limit_per_minute = fields.Integer(
         help='Maximum requests per minute per client ip, 0 disables the '
-             'limit. Enforced only while logging is enabled.')
+             'limit. Enforced only while logging is enabled. Behind a '
+             'reverse proxy, Odoo must run with proxy_mode enabled and the '
+             'proxy must send X-Forwarded-Host (without it Odoo ignores '
+             'proxy_mode) and X-Forwarded-For, otherwise all clients share '
+             'the proxy address and the limit.')

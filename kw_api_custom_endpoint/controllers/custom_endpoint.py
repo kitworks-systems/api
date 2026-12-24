@@ -35,9 +35,11 @@ class CustomEndpointController(http.Controller):
         ctx.response = KwApiResponse(request.env, fmt=endpoint.type)
         ctx.logger = KwApiLogger.from_source(
             request.env, endpoint.kw_http_request_log_source_id)
-        ctx.logger.begin(ctx.build_log_vals())
+        ctx.begin_log()
         ctx.auth = KwApiAuth.resolve(request, ctx.routing)
         ctx.logger.update({'login': ctx.auth.login})
+        # kw: rate limit first, so anonymous requests are limited
+        ctx.enforce_rate_limit()
         if endpoint.is_api_key_required:
             ctx.require_api_key()
             key = ctx.auth.api_key
@@ -49,7 +51,7 @@ class CustomEndpointController(http.Controller):
                     http_status=403)
         if endpoint.is_token_required:
             ctx.require_token()
-        ctx.enforce_rate_limit()
+        ctx.allow_log_body()
         KwApiAuth.apply_to_env(request, ctx.auth)
         ctx.parse_body()
         ctx.parse_pagination(request.httprequest.args)
@@ -61,11 +63,15 @@ class CustomEndpointController(http.Controller):
         kw_dynamic_auth=True, kw_defer_log=True, kw_get_json=False, )
     def kw_api_custom_response(self, ctx, api_name, obj_id=False, **kw):
         ctx.routing['kw_cors_headers'] = True
-        endpoint = request.env['kw.api.custom.endpoint'].sudo().search([
-            ('api_name', '=', api_name)], limit=1)
+        endpoint = request.env['kw.api.custom.endpoint'].sudo()
+        # psycopg2 refuses a NUL character: such a name is an unknown one
+        if '\x00' not in api_name:
+            endpoint = endpoint.search([
+                ('api_name', '=', api_name)], limit=1)
 
         if not endpoint:
-            ctx.logger.begin(ctx.build_log_vals())
+            ctx.begin_log()
+            ctx.enforce_rate_limit()
             raise KwApiError(
                 'not_found', '404: Not Found', http_status=404)
 

@@ -67,6 +67,12 @@ class TestOpenAPISpec(HttpCase):
             self.assertIn('/kw_api/auth/token/refresh', spec['paths'])
             self.assertIn('/kw_api/attachment', spec['paths'])
             self.assertIn(
+                '401',
+                spec['paths']['/kw_api/attachment']['post']['responses'])
+            self.assertIn(
+                '401', spec['paths']['/kw_api/attachment/{file_id}']['get'][
+                    'responses'])
+            self.assertIn(
                 'post', spec['paths']['/kw_api/auth/token'])
         finally:
             self.env['ir.config_parameter'].sudo().set_param(

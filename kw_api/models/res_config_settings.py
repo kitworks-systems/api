@@ -1,4 +1,7 @@
-from odoo import fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
+
+from .api_token import MIN_TOKEN_BYTES
 
 
 class ResConfigSettings(models.TransientModel):
@@ -6,7 +9,9 @@ class ResConfigSettings(models.TransientModel):
 
     kw_api_token_length = fields.Integer(
         string='Token length', config_parameter='kw_api.kw_api_token_length',
-        default=40, )
+        default=40,
+        help='Number of random bytes a new API token is generated from, '
+             'at least %s.' % MIN_TOKEN_BYTES, )
     kw_api_token_prefix = fields.Char(
         string='Token prefix', config_parameter='kw_api.kw_api_token_prefix',
         default='access_token_')
@@ -37,9 +42,12 @@ class ResConfigSettings(models.TransientModel):
     kw_api_use_false_if_empty = fields.Boolean(
         string='Use False if empty',
         config_parameter='kw_api.kw_api_use_false_if_empty', )
-    kw_api_key_attachment_required = fields.Boolean(
-        string='Api-Key Attachment Required',
-        config_parameter='kw_api.kw_api_key_attachment_required', )
+    is_kw_api_attachment_public = fields.Boolean(
+        string='Public attachment access',
+        help='Allow reading attachments through /kw_api/attachment and '
+             '/kw_api/image without an API key. Uploads always require '
+             'an API key.',
+        config_parameter='kw_api.kw_api_attachment_public', )
     kw_api_accept_legacy_headers = fields.Boolean(
         string='Accept legacy auth headers', default=True,
         config_parameter='kw_api.accept_legacy_headers', )
@@ -50,3 +58,12 @@ class ResConfigSettings(models.TransientModel):
             'kw_api.accept_legacy_headers',
             'True' if self.kw_api_accept_legacy_headers else 'False')
         return res
+
+    @api.constrains('kw_api_token_length')
+    def _check_kw_api_token_length(self):
+        for obj in self:
+            if obj.kw_api_token_length < MIN_TOKEN_BYTES:
+                raise ValidationError(_(
+                    'Token length must be at least %(min_bytes)s '
+                    'random bytes.',
+                    min_bytes=MIN_TOKEN_BYTES))

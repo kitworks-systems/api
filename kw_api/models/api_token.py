@@ -12,6 +12,10 @@ _logger = logging.getLogger(__name__)
 
 DEFAULT_TOKEN_EXPIRE_HOURS = 24
 DEFAULT_REFRESH_TOKEN_EXPIRE_HOURS = 720
+DEFAULT_TOKEN_BYTES = 40
+# kw: the token is a sha256 of random bytes, so it is only as strong as
+# the number of random bytes; 32 bytes (256 bits) is what sha256 can hold
+MIN_TOKEN_BYTES = 32
 
 
 class Token(models.Model):
@@ -50,9 +54,24 @@ class Token(models.Model):
                     obj.refresh_token_expire_date < fields.Datetime.now()
 
     @api.model
+    def _get_token_bytes(self):
+        value = self.env['ir.config_parameter'].sudo().get_param(
+            'kw_api.kw_api_token_length')
+        try:
+            token_bytes = int(value or DEFAULT_TOKEN_BYTES)
+        except (TypeError, ValueError):
+            token_bytes = DEFAULT_TOKEN_BYTES
+        if token_bytes < MIN_TOKEN_BYTES:
+            _logger.warning(
+                'kw_api.kw_api_token_length is %s, below the minimum of %s '
+                'random bytes: %s bytes are used', value, MIN_TOKEN_BYTES,
+                MIN_TOKEN_BYTES)
+            token_bytes = MIN_TOKEN_BYTES
+        return token_bytes
+
+    @api.model
     def generate_token_string(self):
-        token_length = int(self.env['ir.config_parameter'].sudo(
-        ).get_param('kw_api.kw_api_token_length')) or 40
+        token_length = self._get_token_bytes()
         prefix = self.env['ir.config_parameter'].sudo(
         ).get_param('kw_api.kw_api_token_prefix') or ''
         r_bytes = os.urandom(token_length)
@@ -62,7 +81,7 @@ class Token(models.Model):
     def get_by_refresh_token(self, refresh_token):
         obj = self.search([
             ('refresh_token', '=', credential_hash(refresh_token))], limit=1)
-        if not obj:
+        if not obj or not obj.user_id.active or obj.user_id.share:
             raise KwApiError('auth_error', _('Wrong token'))
         if obj.is_refresh_token_expired:
             raise KwApiError(

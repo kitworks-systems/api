@@ -29,12 +29,21 @@ class ApiKey(models.Model):
     code = fields.Char(
         required=True, )
     is_ip_required = fields.Boolean(
-        default=True, )
+        default=True,
+        help='Accept the key only from the allowed IP addresses. The '
+             'client address is the one Odoo sees: behind a reverse proxy, '
+             'Odoo must run with proxy_mode enabled and the proxy must '
+             'send X-Forwarded-Host (without it Odoo ignores proxy_mode) '
+             'and X-Forwarded-For. Otherwise every request comes from the '
+             'proxy address: if that address is allowed, any client is '
+             'accepted, and all clients share one per-ip rate limit.', )
     rate_limit_per_minute = fields.Integer(
         help='Maximum requests per minute for this key, 0 disables the '
              'limit. Enforced only on endpoints with enabled logging.')
     allowed_ip_ids = fields.Many2many(
-        comodel_name='kw.api.key.allowed.ips', )
+        comodel_name='kw.api.key.allowed.ips',
+        help='Client IP addresses the key is accepted from when "Is IP '
+             'required" is set (see its help about reverse proxies).', )
     api_key = fields.Char(
         string='API key (preview)',
         readonly=True, )

@@ -54,8 +54,8 @@
                                             <setting id="kw_api_ensure_ascii_setting">
                                                 <field name="kw_api_ensure_ascii"/>
                                             </setting>
-                                            <setting id="kw_api_key_attachment_required_setting">
-                                                <field name="kw_api_key_attachment_required"/>
+                                            <setting id="kw_api_attachment_public_setting">
+                                                <field name="is_kw_api_attachment_public"/>
                                             </setting>
                                             <setting id="kw_api_update_lang_from_header_setting">
                                                 <field name="kw_api_update_lang_from_header"/>

@@ -85,7 +85,8 @@ class CustomEndpoint(models.Model):
                 http_status=422)
         return value
 
-    def _kw_map_inbound_vals(self, ep_field, comodel, raw, depth):
+    def _kw_map_inbound_vals(self, ep_field, comodel, raw, depth,
+                             owner=None):
         data_ep = ep_field.data_endpoint_id if ep_field else False
         if not data_ep:
             match_field = ep_field.kw_match_field() if ep_field else 'id'
@@ -107,7 +108,7 @@ class CustomEndpoint(models.Model):
             if inbound in raw:
                 vals[tech] = raw[inbound]
         return data_ep._kw_prepare_inbound_data(
-            comodel, vals, depth=depth + 1)
+            comodel, vals, depth=depth + 1, owner=owner)
 
     def _kw_resolve_one(self, comodel, ep_field, mode, match_value, vals,
                         search_map):
@@ -219,47 +220,75 @@ class CustomEndpoint(models.Model):
                 if rec.id not in seen]
 
     def _kw_resolve_o2m(self, comodel, odoo_field, ep_field, value, depth,
-                        target):
+                        target, owner=None):
+        """Turn one2many lines into commands.
+
+        ``target`` is the record the request writes. ``owner`` is the
+        parent line of nested lines when it was given by id: it only
+        tells which line ids may be used, so matching by the match field
+        and the sync mode do not touch the other lines of that parent.
+        """
         if not isinstance(value, list):
             return value
         mode = ep_field.inbound_relation_mode if ep_field else 'link_update'
-        match_field = ep_field.kw_match_field() if ep_field else 'id'
         existing = target[odoo_field.name] if target else comodel.browse()
+        own_lines = owner[odoo_field.name] if owner else existing
         commands = []
-        seen = []
         for line in value:
             if not isinstance(line, dict):
                 continue
-            if line.get('_delete') and line.get('id'):
-                commands.append((2, line['id']))
+            line_id = line.get('id')
+            if line_id:
+                self._kw_assert_own_line(comodel, own_lines, line_id)
+            if line.get('_delete') and line_id:
+                commands.append((2, line_id))
                 continue
-            if line.get('_unlink') and line.get('id'):
-                commands.append((3, line['id']))
+            if line.get('_unlink') and line_id:
+                commands.append((3, line_id))
                 continue
-            vals = self._kw_map_inbound_vals(ep_field, comodel, line, depth)
-            rec_id = self._kw_o2m_find(existing, mode, match_field, line, vals)
-            if line.get('id') and not rec_id:
-                raise KwApiError(
-                    'validation_error',
-                    'Related %s id %s is not part of this record'
-                    % (comodel._name, line['id']),
-                    http_status=422)
-            if rec_id:
-                commands.append((1, rec_id, vals))
-                seen.append(rec_id)
-            else:
-                self._kw_assert_can_create(ep_field, comodel)
-                self._kw_assert_required(
-                    comodel, vals, skip={odoo_field.inverse_name})
-                commands.append((0, 0, vals))
+            commands.append(self._kw_o2m_write_command(
+                comodel, odoo_field, ep_field, line, depth, existing, mode))
         if mode == 'sync' and target:
             commands += self._kw_o2m_sync_drops(
-                comodel, odoo_field, target, seen)
+                comodel, odoo_field, target,
+                [command[1] for command in commands if command[0] == 1])
         return commands
 
+    def _kw_o2m_write_command(self, comodel, odoo_field, ep_field, line,
+                              depth, existing, mode):
+        """Return the update or create command of a one2many line.
+
+        The line id, if any, must be already checked by the caller.
+        """
+        match_field = ep_field.kw_match_field() if ep_field else 'id'
+        line_id = line.get('id')
+        vals = self._kw_map_inbound_vals(
+            ep_field, comodel, line, depth,
+            owner=comodel.browse(line_id) if line_id else None)
+        rec_id = line_id or self._kw_o2m_find(
+            existing, mode, match_field, line, vals)
+        if rec_id:
+            return (1, rec_id, vals)
+        self._kw_assert_can_create(ep_field, comodel)
+        self._kw_assert_required(
+            comodel, vals, skip={odoo_field.inverse_name})
+        return (0, 0, vals)
+
+    @staticmethod
+    def _kw_assert_own_line(comodel, existing, rec_id):
+        """Refuse a one2many line id that does not belong to the record.
+
+        Odoo applies update, delete and unlink commands to any id of the
+        comodel, so the check must happen before a command is built.
+        """
+        if rec_id not in existing.ids:
+            raise KwApiError(
+                'validation_error',
+                'Related %s id %s is not part of this record'
+                % (comodel._name, rec_id),
+                http_status=422)
+
     def _kw_o2m_find(self, existing, mode, match_field, line, vals):
-        if line.get('id'):
-            return line['id'] if line['id'] in existing.ids else False
         if mode not in ('find_or_create', 'find_update_or_create', 'sync'):
             return False
         match_value = self._kw_match_value(line, match_field, vals)
@@ -268,7 +297,8 @@ class CustomEndpoint(models.Model):
         return existing.filtered_domain(
             [(match_field, '=', match_value)])[:1].id
 
-    def _kw_prepare_inbound_data(self, model, data, depth=0, target=None):
+    def _kw_prepare_inbound_data(self, model, data, depth=0, target=None,
+                                 owner=None):
         if depth > MAX_INBOUND_DEPTH:
             raise KwApiError(
                 'validation_error', 'Inbound relation nesting too deep',
@@ -293,7 +323,8 @@ class CustomEndpoint(models.Model):
                     comodel, ep_field, data[key], depth)
             else:
                 data[key] = self._kw_resolve_o2m(
-                    comodel, odoo_field, ep_field, data[key], depth, target)
+                    comodel, odoo_field, ep_field, data[key], depth, target,
+                    owner=owner)
         for field in self.field_ids:
             if field.is_set_default_value and field.name not in data:
                 data[field.name] = field.get_default_value()
